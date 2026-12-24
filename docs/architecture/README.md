@@ -31,7 +31,7 @@ flowchart TB
         subgraph K3S["Cluster k3s - 1 noeud"]
             direction TB
 
-            subgraph NSAPP["namespace ivolve"]
+            subgraph NSAPP["namespace aegis"]
                 FE["frontend"]
                 AU["auth-service"]
                 RM["roadmap-service"]
@@ -81,7 +81,7 @@ flowchart TB
 | Registry | `registry:2` | Stocke les images (`localhost:5001`) | Hôte (Docker) |
 | Orchestration | k3s | Kubernetes local mono-nœud | Hôte |
 | GitOps | ArgoCD | Réconcilie le cluster avec Git | Cluster |
-| Application | frontend, auth-service, roadmap-service, mysql | Application de démonstration (3 microservices + base) | Cluster, namespace `ivolve` |
+| Application | frontend, auth-service, roadmap-service, mysql | Application de démonstration (3 microservices + base) | Cluster, namespace `aegis` |
 | Observabilité | Prometheus, Grafana, Alertmanager + exporters | Métriques, dashboards, alertes | Cluster, namespace `monitoring` |
 | IaC | Terraform | Définition de l'infrastructure AWS d'origine, **validée localement uniquement** (`init -backend=false`, `validate`) | Non déployé |
 | Automatisation | Ansible | Installe et configure l'hôte Jenkins (Java, Docker, Jenkins, Trivy, SonarQube) | Hôte |

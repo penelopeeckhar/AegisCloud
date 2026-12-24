@@ -2,7 +2,7 @@
 # StorageClass — dynamic EBS provisioning for the database
 # ==============================================================================
 # A StorageClass describes a CLASS of storage. When the MySQL StatefulSet's
-# volumeClaimTemplate requests `storageClassName: ivolve-storage`, the EBS CSI
+# volumeClaimTemplate requests `storageClassName: aegis-storage`, the EBS CSI
 # driver reads this definition, calls the EC2 API, creates a real EBS volume,
 # and binds it to the PersistentVolumeClaim.
 #
@@ -25,9 +25,9 @@
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
-  name: ivolve-storage
+  name: aegis-storage
   labels:
-    app.kubernetes.io/part-of: ivolve
+    app.kubernetes.io/part-of: aegis
   annotations:
     # Marks this as the cluster default, so a PVC that omits storageClassName
     # still gets a usable volume rather than hanging.

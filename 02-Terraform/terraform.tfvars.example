@@ -13,9 +13,9 @@
 # ------------------------------------------------------------------------------
 # Project identity
 # ------------------------------------------------------------------------------
-project_name = "ivolve"
+project_name = "aegis"
 environment  = "dev"
-owner        = "waleed-darwesh"
+owner        = "abir-majdi"
 aws_region   = "us-east-1"
 
 # ------------------------------------------------------------------------------
@@ -51,10 +51,10 @@ flow_logs_retention_days = 14
 # Jenkins server
 # ------------------------------------------------------------------------------
 # The key pair must ALREADY EXIST in this region. Create it with:
-#   aws ec2 create-key-pair --key-name ivolve-key \
-#     --query KeyMaterial --output text > ~/.ssh/ivolve-key.pem
-#   chmod 400 ~/.ssh/ivolve-key.pem
-key_name = "ivolve-key"
+#   aws ec2 create-key-pair --key-name aegis-key \
+#     --query KeyMaterial --output text > ~/.ssh/aegis-key.pem
+#   chmod 400 ~/.ssh/aegis-key.pem
+key_name = "aegis-key"
 
 jenkins_instance_type    = "t3.medium"
 jenkins_root_volume_size = 50
@@ -87,9 +87,9 @@ cluster_admin_principals = []
 # These names must match the `imageName` passed to the Jenkins shared library
 # in 05-Jenkins/Jenkinsfiles/.
 ecr_repository_names = [
-  "ivolve-frontend",
-  "ivolve-auth-service",
-  "ivolve-roadmap-service",
+  "aegis-frontend",
+  "aegis-auth-service",
+  "aegis-roadmap-service",
 ]
 
 ecr_image_retention_count = 10

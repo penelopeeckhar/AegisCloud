@@ -48,7 +48,7 @@ def ensure_database_ready():
 
 def db_error():
     return jsonify({
-        "message": "There is an issue with the MySQL connection or the ivolve database."
+        "message": "There is an issue with the MySQL connection or the aegis database."
     }), 503
 
 @app.get("/health")

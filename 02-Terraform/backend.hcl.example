@@ -12,8 +12,8 @@
 # ==============================================================================
 
 # Output `state_bucket_name` from the bootstrap module.
-# Convention: ivolve-tfstate-<aws-account-id>-<region>
-bucket = "ivolve-tfstate-123456789012-us-east-1"
+# Convention: aegis-tfstate-<aws-account-id>-<region>
+bucket = "aegis-tfstate-123456789012-us-east-1"
 
 # Path of the state object inside the bucket. Give every environment its own
 # key so dev and prod state can never overwrite one another.

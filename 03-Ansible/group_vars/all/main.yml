@@ -14,7 +14,7 @@
 # ------------------------------------------------------------------------------
 # Project identity
 # ------------------------------------------------------------------------------
-project_name: ivolve
+project_name: aegis
 environment_name: dev
 aws_region: us-east-1
 

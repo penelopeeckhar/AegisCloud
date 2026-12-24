@@ -1,5 +1,5 @@
 # ==============================================================================
-# ArgoCD Application — continuous deployment of the iVolve stack
+# ArgoCD Application — continuous deployment of the Aegis stack
 # ==============================================================================
 # This single object is what turns the repository into the source of truth for
 # the cluster.
@@ -24,7 +24,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: ivolve-app
+  name: aegis-app
   # MUST be the namespace ArgoCD itself runs in. An Application created anywhere
   # else is simply ignored — no error, no event, it just never syncs.
   namespace: argocd
@@ -34,11 +34,11 @@ metadata:
     # deletes only the Application record and orphans the entire running stack.
     - resources-finalizer.argocd.argoproj.io
   labels:
-    app.kubernetes.io/name: ivolve-app
-    app.kubernetes.io/part-of: ivolve
+    app.kubernetes.io/name: aegis-app
+    app.kubernetes.io/part-of: aegis
 spec:
   # Binds this Application to the constrained AppProject in project.yaml.
-  project: ivolve
+  project: aegis
 
   # ----------------------------------------------------------------------------
   # Source — where the desired state lives
@@ -62,7 +62,7 @@ spec:
   destination:
     # The in-cluster API endpoint. ArgoCD is deploying to the cluster it runs in.
     server: https://kubernetes.default.svc
-    namespace: ivolve
+    namespace: aegis
 
   # ----------------------------------------------------------------------------
   # Sync policy
@@ -163,7 +163,7 @@ spec:
   # Revision history
   # ----------------------------------------------------------------------------
   # Keeps 10 previous revisions for one-click rollback in the UI, or:
-  #     argocd app rollback ivolve-app <revision>
+  #     argocd app rollback aegis-app <revision>
   revisionHistoryLimit: 10
 
   # ----------------------------------------------------------------------------

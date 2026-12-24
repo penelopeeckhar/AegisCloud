@@ -20,8 +20,8 @@ RUN npm install -g npm@latest \
 # --- Stage 2: production runtime ---
 FROM node:22-alpine AS runtime
 
-LABEL org.opencontainers.image.title="ivolve-frontend" \
-      org.opencontainers.image.description="iVolve DevOps Roadmap — web frontend"
+LABEL org.opencontainers.image.title="aegis-frontend" \
+      org.opencontainers.image.description="Aegis DevOps Roadmap — web frontend"
 
 # tini — PID 1 init that reaps zombies and forwards signals correctly.
 # Without it, Node.js ignores SIGTERM and the container takes 10 seconds to

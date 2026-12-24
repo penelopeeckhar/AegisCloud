@@ -20,7 +20,7 @@
  * ------------------------------------------------------------------------------
  * Note on the upstream application
  * ------------------------------------------------------------------------------
- * The source at Ibrahim-Adel15/iVolveFinalProject ships NO test suite. This step
+ * The source at original application sources ships NO test suite. This step
  * is therefore written to:
  *   * run the tests when they exist, and FAIL the build when they fail
  *   * report clearly and continue when there are none

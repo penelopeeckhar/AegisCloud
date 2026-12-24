@@ -17,7 +17,7 @@
 #
 # The sidecar picks it up within ~60 seconds; no Grafana restart is needed.
 #
-# NOTE: this file is GENERATED from dashboards/ivolve-overview.json.
+# NOTE: this file is GENERATED from dashboards/aegis-overview.json.
 # Edit that file and re-run `make grafana-dashboard`, rather than editing the
 # embedded copy below.
 # ==============================================================================
@@ -25,20 +25,20 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: ivolve-overview-dashboard
+  name: aegis-overview-dashboard
   namespace: monitoring
   labels:
     # The label the sidecar selects on. Without it the ConfigMap is created
     # successfully and simply ignored.
     grafana_dashboard: "1"
-    app.kubernetes.io/name: ivolve-dashboard
-    app.kubernetes.io/part-of: ivolve
+    app.kubernetes.io/name: aegis-dashboard
+    app.kubernetes.io/part-of: aegis
 data:
-  ivolve-overview.json: |
+  aegis-overview.json: |
     {
-      "title": "iVolve — Application Overview",
-      "uid": "ivolve-overview",
-      "tags": ["ivolve", "capstone"],
+      "title": "Aegis — Application Overview",
+      "uid": "aegis-overview",
+      "tags": ["aegis", "capstone"],
       "timezone": "browser",
       "schemaVersion": 39,
       "version": 1,
@@ -55,8 +55,8 @@ data:
           {
             "name": "namespace",
             "type": "constant",
-            "query": "ivolve",
-            "current": { "text": "ivolve", "value": "ivolve" },
+            "query": "aegis",
+            "current": { "text": "aegis", "value": "aegis" },
             "hide": 2
           }
         ]
@@ -171,7 +171,7 @@ data:
           "id": 12,
           "type": "timeseries",
           "title": "Container restarts (15m rate)",
-          "description": "Anything sustained above zero is a crash loop. Investigate with: kubectl logs -n ivolve <pod> --previous",
+          "description": "Anything sustained above zero is a crash loop. Investigate with: kubectl logs -n aegis <pod> --previous",
           "datasource": { "type": "prometheus", "uid": "${datasource}" },
           "gridPos": { "h": 7, "w": 12, "x": 12, "y": 8 },
           "targets": [

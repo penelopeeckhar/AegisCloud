@@ -69,7 +69,7 @@
       # intermittent failure that is painful to diagnose. The marker file is
       # written by the bootstrap script as its final action.
       ansible.builtin.wait_for:
-        path: /etc/ivolve-bootstrap-complete
+        path: /etc/aegis-bootstrap-complete
         timeout: 600
         sleep: 5
       tags: [always]
@@ -171,7 +171,7 @@
 
            Jenkins UI    http://{{ ansible_host }}:8080
            SonarQube     http://{{ ansible_host }}:9000   (admin / admin)
-           SSH           ssh -i ~/.ssh/ivolve-key.pem ubuntu@{{ ansible_host }}
+           SSH           ssh -i ~/.ssh/aegis-key.pem ubuntu@{{ ansible_host }}
 
            Initial admin password:
            {{ (jenkins_initial_password.content | b64decode | trim)

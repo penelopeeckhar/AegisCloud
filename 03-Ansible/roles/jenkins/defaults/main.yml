@@ -48,4 +48,4 @@ jenkins_plugins: []
 
 # --- Jenkins Admin Credentials ---
 jenkins_admin_user: "admin"
-jenkins_admin_password: "ivolve_admin_2026!"
+jenkins_admin_password: "aegis_admin_2026!"

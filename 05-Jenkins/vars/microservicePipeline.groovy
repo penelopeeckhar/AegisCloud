@@ -1,7 +1,7 @@
 #!/usr/bin/env groovy
 /**
  * ==============================================================================
- * microservicePipeline — the shared CI pipeline for every iVolve microservice
+ * microservicePipeline — the shared CI pipeline for every Aegis microservice
  * ==============================================================================
  *
  * One definition, three consumers. Each Jenkinsfile in 05-Jenkins/Jenkinsfiles/
@@ -28,7 +28,7 @@
  * Parameters
  * ------------------------------------------------------------------------------
  * @param serviceName   Required. Directory under src/ AND the ECR repository
- *                      name, e.g. 'ivolve-frontend'.
+ *                      name, e.g. 'aegis-frontend'.
  * @param sourceDir     Required. Build context, e.g. 'src/frontend'.
  * @param language      Required. 'node' | 'python' | 'java' — selects the unit
  *                      test and SonarQube strategy.
@@ -149,7 +149,7 @@ def call(Map config) {
                         // nothing about WHAT was built. Combining it with the
                         // short commit SHA means the running image in the
                         // cluster maps back to an exact line of source:
-                        //     ivolve-frontend:42-a1b2c3d
+                        //     aegis-frontend:42-a1b2c3d
                         //
                         // Never :latest — a moving tag makes rollback
                         // impossible and defeats the ECR immutability set in

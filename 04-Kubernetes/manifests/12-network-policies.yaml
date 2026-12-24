@@ -28,11 +28,11 @@
 # than having no policy at all, because the cluster looks protected.
 #
 # Verify enforcement with:
-#     kubectl exec -n ivolve deploy/frontend -- nc -zv mysql 3306
+#     kubectl exec -n aegis deploy/frontend -- nc -zv mysql 3306
 # It should TIME OUT. If it connects, enforcement is not active.
 #
 # Enable on the EKS add-on:
-#     aws eks update-addon --cluster-name ivolve-dev-eks --addon-name vpc-cni \
+#     aws eks update-addon --cluster-name aegis-dev-eks --addon-name vpc-cni \
 #       --configuration-values '{"enableNetworkPolicy":"true"}'
 # ==============================================================================
 
@@ -43,9 +43,9 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: default-deny-all
-  namespace: ivolve
+  namespace: aegis
   labels:
-    app.kubernetes.io/part-of: ivolve
+    app.kubernetes.io/part-of: aegis
 spec:
   # An EMPTY podSelector selects EVERY pod in the namespace. This is the
   # idiomatic way to express "applies to all".
@@ -72,9 +72,9 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-dns-egress
-  namespace: ivolve
+  namespace: aegis
   labels:
-    app.kubernetes.io/part-of: ivolve
+    app.kubernetes.io/part-of: aegis
 spec:
   podSelector: {}
   policyTypes:
@@ -106,9 +106,9 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: frontend-policy
-  namespace: ivolve
+  namespace: aegis
   labels:
-    app.kubernetes.io/part-of: ivolve
+    app.kubernetes.io/part-of: aegis
 spec:
   podSelector:
     matchLabels:
@@ -159,9 +159,9 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: auth-service-policy
-  namespace: ivolve
+  namespace: aegis
   labels:
-    app.kubernetes.io/part-of: ivolve
+    app.kubernetes.io/part-of: aegis
 spec:
   podSelector:
     matchLabels:
@@ -208,9 +208,9 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: roadmap-service-policy
-  namespace: ivolve
+  namespace: aegis
   labels:
-    app.kubernetes.io/part-of: ivolve
+    app.kubernetes.io/part-of: aegis
 spec:
   podSelector:
     matchLabels:
@@ -248,9 +248,9 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: mysql-policy
-  namespace: ivolve
+  namespace: aegis
   labels:
-    app.kubernetes.io/part-of: ivolve
+    app.kubernetes.io/part-of: aegis
 spec:
   podSelector:
     matchLabels:

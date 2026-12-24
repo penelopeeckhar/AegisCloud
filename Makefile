@@ -1,5 +1,5 @@
 # ==============================================================================
-# iVolve CloudDevOpsProject — task runner
+# Aegis CloudDevOpsProject — task runner
 # ==============================================================================
 # Wraps the long, easily-mistyped commands each phase needs, so the workflow is
 # discoverable (`make help`) rather than buried in documentation.
@@ -31,7 +31,7 @@ K8S_DIR       := 04-Kubernetes/manifests
 ARGO_DIR      := 06-ArgoCD
 MON_DIR       := 07-Monitoring
 AWS_REGION    ?= us-east-1
-CLUSTER_NAME  ?= ivolve-dev-eks
+CLUSTER_NAME  ?= aegis-dev-eks
 
 # ANSI colours for readable output.
 BLUE  := \033[0;34m
@@ -42,7 +42,7 @@ RESET := \033[0m
 # ==============================================================================
 help: ## Show this help
 	@echo ""
-	@echo "$(BLUE)iVolve CloudDevOpsProject$(RESET)"
+	@echo "$(BLUE)Aegis CloudDevOpsProject$(RESET)"
 	@echo ""
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
 	  | awk 'BEGIN {FS = ":.*?## "}; {printf "  $(GREEN)%-22s$(RESET) %s\n", $$1, $$2}'
@@ -157,8 +157,8 @@ k8s-diff: ## Show what applying the manifests would change
 k8s-apply: ## Apply the manifests directly (bypasses ArgoCD — use for testing only)
 	kubectl apply -k $(K8S_DIR)
 
-k8s-status: ## Show the state of everything in the ivolve namespace
-	@kubectl get all,ingress,pvc,hpa,pdb -n ivolve
+k8s-status: ## Show the state of everything in the aegis namespace
+	@kubectl get all,ingress,pvc,hpa,pdb -n aegis
 
 k8s-delete: ## Delete all application resources
 	kubectl delete -k $(K8S_DIR)
@@ -187,10 +187,13 @@ argo-ui: ## Open the ArgoCD UI on https://localhost:8080
 # ==============================================================================
 # Phase 7 — Monitoring
 # ==============================================================================
-mon-install: ## Install the kube-prometheus-stack
+mon-install: ## Install the kube-prometheus-stack (SLACK_WEBHOOK_URL=... pour les notifications)
 	helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
 	helm repo update
 	kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply -f -
+	kubectl create secret generic alertmanager-slack --namespace monitoring \
+	  --from-literal=url="$${SLACK_WEBHOOK_URL:-http://localhost/slack-non-configure}" \
+	  --dry-run=client -o yaml | kubectl apply -f -
 	helm upgrade --install monitoring prometheus-community/kube-prometheus-stack \
 	  --namespace monitoring \
 	  --values $(MON_DIR)/kube-prometheus-stack-values.yaml \
@@ -206,9 +209,9 @@ mon-prometheus: ## Open Prometheus on http://localhost:9090
 
 grafana-dashboard: ## Regenerate the dashboard ConfigMap from the JSON source
 	@cd $(MON_DIR) && python -c "import json,textwrap; \
-d=open('dashboards/ivolve-overview.json',encoding='utf-8').read(); json.loads(d); \
-h=open('manifests/02-grafana-dashboard.yaml',encoding='utf-8').read().split('  ivolve-overview.json: |')[0]; \
-open('manifests/02-grafana-dashboard.yaml','w',encoding='utf-8').write(h + '  ivolve-overview.json: |\n' + textwrap.indent(d.rstrip(), '    ') + '\n')"
+d=open('dashboards/aegis-overview.json',encoding='utf-8').read(); json.loads(d); \
+h=open('manifests/02-grafana-dashboard.yaml',encoding='utf-8').read().split('  aegis-overview.json: |')[0]; \
+open('manifests/02-grafana-dashboard.yaml','w',encoding='utf-8').write(h + '  aegis-overview.json: |\n' + textwrap.indent(d.rstrip(), '    ') + '\n')"
 	@echo "$(GREEN)Regenerated $(MON_DIR)/manifests/02-grafana-dashboard.yaml$(RESET)"
 
 # ==============================================================================

@@ -3,7 +3,7 @@
 # ==============================================================================
 
 variable "name_prefix" {
-  description = "Prefix for all resource names, e.g. ivolve-dev."
+  description = "Prefix for all resource names, e.g. aegis-dev."
   type        = string
 }
 

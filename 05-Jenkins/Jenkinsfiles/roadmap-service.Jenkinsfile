@@ -13,7 +13,7 @@
 @Library('shared-library') _
 
 microservicePipeline(
-    serviceName: 'ivolve-roadmap-service',
+    serviceName: 'aegis-roadmap-service',
     sourceDir: 'src/roadmap-service',
     language: 'java',
 

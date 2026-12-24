@@ -23,8 +23,8 @@ RUN mvn -B clean package -DskipTests
 # --- Stage 2: production runtime ---
 FROM eclipse-temurin:21-jre-alpine AS runtime
 
-LABEL org.opencontainers.image.title="ivolve-roadmap-service" \
-      org.opencontainers.image.description="iVolve DevOps Roadmap — roadmap API"
+LABEL org.opencontainers.image.title="aegis-roadmap-service" \
+      org.opencontainers.image.description="Aegis DevOps Roadmap — roadmap API"
 
 # curl  — used by the HEALTHCHECK and Kubernetes probes.
 # tini  — PID 1 init that reaps zombies and forwards signals correctly.

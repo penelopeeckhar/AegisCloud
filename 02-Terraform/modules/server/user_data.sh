@@ -96,7 +96,7 @@ fi
 # from fighting over the APT lock — a race that otherwise produces the
 # intermittent "Could not get lock /var/lib/dpkg/lock-frontend" failure.
 echo "--- Writing completion marker"
-cat > /etc/ivolve-bootstrap-complete <<EOF
+cat > /etc/aegis-bootstrap-complete <<EOF
 bootstrap_completed_at=$(date -Is)
 ami_id=$(cloud-init query -f '{{ ds.meta_data.ami_id }}' 2>/dev/null || echo unknown)
 instance_id=$(cloud-init query -f '{{ ds.meta_data.instance_id }}' 2>/dev/null || echo unknown)

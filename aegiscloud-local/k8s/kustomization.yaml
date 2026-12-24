@@ -7,20 +7,20 @@ resources:
   - ../../04-Kubernetes/manifests
 
 images:
-  - name: 991216470475.dkr.ecr.us-east-1.amazonaws.com/ivolve-auth-service
-    newName: ivolve-auth-service
+  - name: 991216470475.dkr.ecr.us-east-1.amazonaws.com/aegis-auth-service
+    newName: aegis-auth-service
     newTag: local
-  - name: 991216470475.dkr.ecr.us-east-1.amazonaws.com/ivolve-frontend
-    newName: ivolve-frontend
+  - name: 991216470475.dkr.ecr.us-east-1.amazonaws.com/aegis-frontend
+    newName: aegis-frontend
     newTag: local
-  - name: 991216470475.dkr.ecr.us-east-1.amazonaws.com/ivolve-roadmap-service
-    newName: ivolve-roadmap-service
+  - name: 991216470475.dkr.ecr.us-east-1.amazonaws.com/aegis-roadmap-service
+    newName: aegis-roadmap-service
     newTag: local
 
 patches:
   - target:
       kind: StorageClass
-      name: ivolve-storage
+      name: aegis-storage
     patch: |-
       - op: replace
         path: /provisioner

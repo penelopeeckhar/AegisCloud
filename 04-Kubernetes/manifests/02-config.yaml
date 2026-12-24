@@ -17,11 +17,11 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: ivolve-config
-  namespace: ivolve
+  name: aegis-config
+  namespace: aegis
   labels:
-    app.kubernetes.io/name: ivolve-config
-    app.kubernetes.io/part-of: ivolve
+    app.kubernetes.io/name: aegis-config
+    app.kubernetes.io/part-of: aegis
 data:
   # ----------------------------------------------------------------------------
   # Database — non-sensitive connection parameters
@@ -29,14 +29,14 @@ data:
   # Note the key names match what auth-service/app.py actually reads:
   #     os.environ.get("DB_HOST") / ("DB_PORT") / ("DB_USER") / ("DB_NAME")
   # The password is NOT here — it lives in the Secret below.
-  DB_HOST: "mysql-0.mysql.ivolve.svc.cluster.local"
+  DB_HOST: "mysql-0.mysql.aegis.svc.cluster.local"
   DB_PORT: "3306"
-  DB_NAME: "ivolve"
-  DB_USER: "ivolve_user"
+  DB_NAME: "aegis"
+  DB_USER: "aegis_user"
 
   # Consumed by the MySQL StatefulSet itself.
-  MYSQL_DATABASE: "ivolve"
-  MYSQL_USER: "ivolve_user"
+  MYSQL_DATABASE: "aegis"
+  MYSQL_USER: "aegis_user"
 
   # ----------------------------------------------------------------------------
   # Service discovery — how the frontend reaches the two backends
@@ -46,7 +46,7 @@ data:
   # then load-balances across its healthy pods.
   #
   # The short form works because pods receive a search domain of
-  # `ivolve.svc.cluster.local`. The fully-qualified form is used for the
+  # `aegis.svc.cluster.local`. The fully-qualified form is used for the
   # database (above) because a StatefulSet pod's stable identity requires it.
   #
   # Read by frontend/server.js:
@@ -85,7 +85,7 @@ data:
 #    refreshes on rotation. Nothing sensitive ever enters Git.
 #
 # 3. Out-of-band creation (fine for a lab, invisible to GitOps)
-#      kubectl create secret generic ivolve-secret -n ivolve \
+#      kubectl create secret generic aegis-secret -n aegis \
 #        --from-literal=MYSQL_ROOT_PASSWORD="$(openssl rand -base64 24)" \
 #        --from-literal=MYSQL_PASSWORD="$(openssl rand -base64 24)" \
 #        --from-literal=DB_PASSWORD="$(openssl rand -base64 24)" \
@@ -97,13 +97,13 @@ data:
 apiVersion: v1
 kind: Secret
 metadata:
-  name: ivolve-secret
-  namespace: ivolve
+  name: aegis-secret
+  namespace: aegis
   labels:
-    app.kubernetes.io/name: ivolve-secret
-    app.kubernetes.io/part-of: ivolve
+    app.kubernetes.io/name: aegis-secret
+    app.kubernetes.io/part-of: aegis
   annotations:
-    ivolve.io/warning: "Placeholder values — replace before any real deployment"
+    aegis.io/warning: "Placeholder values — replace before any real deployment"
 type: Opaque
 
 # stringData accepts plaintext and Kubernetes base64-encodes it on write.
@@ -114,7 +114,7 @@ stringData:
   # liveness probe; no application authenticates as root.
   MYSQL_ROOT_PASSWORD: "CHANGE_ME_root_password"
 
-  # Password for the least-privilege `ivolve_user` account created by MySQL on
+  # Password for the least-privilege `aegis_user` account created by MySQL on
   # first boot. Must match DB_PASSWORD below — they are the same credential,
   # named differently because the two containers read different variables.
   MYSQL_PASSWORD: "CHANGE_ME_app_password"

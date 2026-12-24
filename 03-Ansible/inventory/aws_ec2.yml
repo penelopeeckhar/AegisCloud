@@ -52,7 +52,7 @@ filters:
 # ------------------------------------------------------------------------------
 # How hosts are named
 # ------------------------------------------------------------------------------
-# Prefer the Name tag for readable output ("ivolve-dev-jenkins" rather than
+# Prefer the Name tag for readable output ("aegis-dev-jenkins" rather than
 # "ec2-54-234-1-9.compute-1.amazonaws.com"), falling back to the public DNS
 # name if the tag is absent.
 hostnames:
@@ -96,7 +96,7 @@ compose:
   # Ansible from a bastion or from inside the VPC.
   ansible_host: public_ip_address
   ansible_user: "'ubuntu'"
-  ansible_ssh_private_key_file: "'~/.ssh/ivolve-key.pem'"
+  ansible_ssh_private_key_file: "'~/.ssh/aegis-key.pem'"
 
   # Convenience facts referenced by the roles.
   ec2_instance_id: instance_id

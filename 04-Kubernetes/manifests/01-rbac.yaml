@@ -20,10 +20,10 @@ apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: frontend
-  namespace: ivolve
+  namespace: aegis
   labels:
     app.kubernetes.io/name: frontend
-    app.kubernetes.io/part-of: ivolve
+    app.kubernetes.io/part-of: aegis
 # The frontend renders HTML and calls two internal HTTP APIs. It has no reason
 # to hold a Kubernetes API credential.
 automountServiceAccountToken: false
@@ -33,10 +33,10 @@ apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: auth-service
-  namespace: ivolve
+  namespace: aegis
   labels:
     app.kubernetes.io/name: auth-service
-    app.kubernetes.io/part-of: ivolve
+    app.kubernetes.io/part-of: aegis
 automountServiceAccountToken: false
 
 ---
@@ -44,10 +44,10 @@ apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: roadmap-service
-  namespace: ivolve
+  namespace: aegis
   labels:
     app.kubernetes.io/name: roadmap-service
-    app.kubernetes.io/part-of: ivolve
+    app.kubernetes.io/part-of: aegis
 automountServiceAccountToken: false
 
 ---
@@ -55,10 +55,10 @@ apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: mysql
-  namespace: ivolve
+  namespace: aegis
   labels:
     app.kubernetes.io/name: mysql
-    app.kubernetes.io/part-of: ivolve
+    app.kubernetes.io/part-of: aegis
 automountServiceAccountToken: false
 
 ---
@@ -68,14 +68,14 @@ automountServiceAccountToken: false
 # Grants the ability to INSPECT workloads without changing them — enough to
 # verify a rollout or read logs during an incident, and nothing more.
 #
-# A Role is namespaced (this one only applies inside `ivolve`), unlike a
+# A Role is namespaced (this one only applies inside `aegis`), unlike a
 # ClusterRole which applies cluster-wide. Prefer Role wherever possible.
 # ==============================================================================
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: ivolve-viewer
-  namespace: ivolve
+  name: aegis-viewer
+  namespace: aegis
 rules:
   # Core API group (""), the workload primitives.
   - apiGroups: [""]
@@ -131,8 +131,8 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: ivolve-deployer
-  namespace: ivolve
+  name: aegis-deployer
+  namespace: aegis
 rules:
   - apiGroups: ["apps"]
     resources: ["deployments", "statefulsets"]
@@ -151,9 +151,9 @@ rules:
 # ------------------------------------------------------------------------------
 # RoleBinding — connects the Role to a subject
 # ------------------------------------------------------------------------------
-# The `ivolve-ci` group is asserted by the EKS Access Entry that Terraform
+# The `aegis-ci` group is asserted by the EKS Access Entry that Terraform
 # creates for the Jenkins instance role
-# (02-Terraform/modules/eks/access.tf → kubernetes_groups: ["ivolve-ci"]).
+# (02-Terraform/modules/eks/access.tf → kubernetes_groups: ["aegis-ci"]).
 #
 # That is the full chain:
 #   EC2 instance profile → IAM role → EKS Access Entry → Kubernetes group →
@@ -162,28 +162,28 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: ivolve-ci-deployer
-  namespace: ivolve
+  name: aegis-ci-deployer
+  namespace: aegis
 subjects:
   - kind: Group
-    name: ivolve-ci
+    name: aegis-ci
     apiGroup: rbac.authorization.k8s.io
 roleRef:
   kind: Role
-  name: ivolve-deployer
+  name: aegis-deployer
   apiGroup: rbac.authorization.k8s.io
 
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: ivolve-ci-viewer
-  namespace: ivolve
+  name: aegis-ci-viewer
+  namespace: aegis
 subjects:
   - kind: Group
-    name: ivolve-ci
+    name: aegis-ci
     apiGroup: rbac.authorization.k8s.io
 roleRef:
   kind: Role
-  name: ivolve-viewer
+  name: aegis-viewer
   apiGroup: rbac.authorization.k8s.io

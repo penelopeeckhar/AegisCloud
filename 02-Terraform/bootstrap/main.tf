@@ -48,7 +48,7 @@ data "aws_caller_identity" "current" {}
 
 locals {
   # S3 bucket names are globally unique across ALL AWS accounts, so a fixed
-  # name like "ivolve-terraform-state" is almost certainly taken. Embedding the
+  # name like "aegis-terraform-state" is almost certainly taken. Embedding the
   # account ID and region makes collision effectively impossible while keeping
   # the name predictable and readable.
   bucket_name = "${var.project_name}-tfstate-${data.aws_caller_identity.current.account_id}-${var.aws_region}"

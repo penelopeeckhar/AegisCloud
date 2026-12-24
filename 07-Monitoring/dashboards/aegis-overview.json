@@ -1,7 +1,7 @@
 {
-  "title": "iVolve — Application Overview",
-  "uid": "ivolve-overview",
-  "tags": ["ivolve", "capstone"],
+  "title": "Aegis — Application Overview",
+  "uid": "aegis-overview",
+  "tags": ["aegis", "capstone"],
   "timezone": "browser",
   "schemaVersion": 39,
   "version": 1,
@@ -18,8 +18,8 @@
       {
         "name": "namespace",
         "type": "constant",
-        "query": "ivolve",
-        "current": { "text": "ivolve", "value": "ivolve" },
+        "query": "aegis",
+        "current": { "text": "aegis", "value": "aegis" },
         "hide": 2
       }
     ]
@@ -134,7 +134,7 @@
       "id": 12,
       "type": "timeseries",
       "title": "Container restarts (15m rate)",
-      "description": "Anything sustained above zero is a crash loop. Investigate with: kubectl logs -n ivolve <pod> --previous",
+      "description": "Anything sustained above zero is a crash loop. Investigate with: kubectl logs -n aegis <pod> --previous",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
       "gridPos": { "h": 7, "w": 12, "x": 12, "y": 8 },
       "targets": [

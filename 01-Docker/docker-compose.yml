@@ -1,5 +1,5 @@
 # ==============================================================================
-# iVolve DevOps Roadmap — Local Development Stack
+# Aegis DevOps Roadmap — Local Development Stack
 # ==============================================================================
 # Brings up the complete four-tier application on a single machine so the whole
 # system can be built and tested before any AWS resource is provisioned.
@@ -16,7 +16,7 @@
 
 # Project name. Without this, Compose derives it from the directory name
 # ("01-docker"), which would produce containers called `01-docker-frontend-1`.
-name: ivolve
+name: aegis
 
 # ------------------------------------------------------------------------------
 # Reusable YAML anchors
@@ -51,7 +51,7 @@ services:
   # ----------------------------------------------------------------------------
   mysql:
     image: mysql:8.0
-    container_name: ivolve-mysql
+    container_name: aegis-mysql
     <<: *service-defaults
 
     environment:
@@ -60,8 +60,8 @@ services:
       # mandatory, so `docker compose up` fails loudly with a clear message
       # instead of silently starting MySQL with an empty root password.
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is required — copy .env.example to .env}
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-ivolve}
-      MYSQL_USER: ${MYSQL_USER:-ivolve_user}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-aegis}
+      MYSQL_USER: ${MYSQL_USER:-aegis_user}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?MYSQL_PASSWORD is required — copy .env.example to .env}
 
     # Named volume, not a bind mount. Docker manages the storage driver, so the
@@ -71,7 +71,7 @@ services:
       - mysql-data:/var/lib/mysql
 
     networks:
-      - ivolve-net
+      - aegis-net
 
     # Published to the host so a local MySQL client / DBeaver can inspect the
     # schema during development. Bound to 127.0.0.1 rather than 0.0.0.0 so the
@@ -116,20 +116,20 @@ services:
       # Build the hardened runtime stage explicitly rather than relying on the
       # last stage in the file — this stays correct if stages are reordered.
       target: runtime
-    image: ivolve-auth-service:local
-    container_name: ivolve-auth-service
+    image: aegis-auth-service:local
+    container_name: aegis-auth-service
     <<: *service-defaults
 
     environment:
       # These names match app.py exactly. Note DB_USER — not DB_USERNAME.
       DB_HOST: mysql
       DB_PORT: "3306"
-      DB_NAME: ${MYSQL_DATABASE:-ivolve}
-      DB_USER: ${MYSQL_USER:-ivolve_user}
+      DB_NAME: ${MYSQL_DATABASE:-aegis}
+      DB_USER: ${MYSQL_USER:-aegis_user}
       DB_PASSWORD: ${MYSQL_PASSWORD:?MYSQL_PASSWORD is required — copy .env.example to .env}
 
     networks:
-      - ivolve-net
+      - aegis-net
 
     # Exposed on the host only for direct API testing with curl/Postman.
     # In Kubernetes this service is ClusterIP-only and never leaves the cluster.
@@ -173,8 +173,8 @@ services:
       context: ../src/roadmap-service
       dockerfile: Dockerfile
       target: runtime
-    image: ivolve-roadmap-service:local
-    container_name: ivolve-roadmap-service
+    image: aegis-roadmap-service:local
+    container_name: aegis-roadmap-service
     <<: *service-defaults
 
     environment:
@@ -183,7 +183,7 @@ services:
       JAVA_OPTS: "-XX:MaxRAMPercentage=75.0 -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError"
 
     networks:
-      - ivolve-net
+      - aegis-net
 
     ports:
       - "127.0.0.1:8080:8080"
@@ -221,13 +221,13 @@ services:
       context: ../src/frontend
       dockerfile: Dockerfile
       target: runtime
-    image: ivolve-frontend:local
-    container_name: ivolve-frontend
+    image: aegis-frontend:local
+    container_name: aegis-frontend
     <<: *service-defaults
 
     environment:
       # Service discovery by Compose DNS: `auth-service` and `roadmap-service`
-      # resolve to the container IPs on the ivolve-net bridge network. This is
+      # resolve to the container IPs on the aegis-net bridge network. This is
       # the same pattern Kubernetes uses, just with a different resolver — which
       # is why these URLs change only in hostname when moving to EKS.
       AUTH_SERVICE_URL: http://auth-service:5000
@@ -238,7 +238,7 @@ services:
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET is required — copy .env.example to .env}
 
     networks:
-      - ivolve-net
+      - aegis-net
 
     # Bound to all interfaces (unlike the backends) because this is the public
     # entry point — open http://localhost:3000 in a browser.
@@ -282,8 +282,8 @@ networks:
   # A user-defined bridge network (rather than the default one) gives two things
   # the default bridge does not: automatic DNS resolution between containers by
   # service name, and isolation from unrelated containers on the host.
-  ivolve-net:
-    name: ivolve-net
+  aegis-net:
+    name: aegis-net
     driver: bridge
 
 # ------------------------------------------------------------------------------
@@ -294,4 +294,4 @@ volumes:
   # `docker compose down`  → volume kept, users survive.
   # `docker compose down -v` → volume deleted, database starts empty.
   mysql-data:
-    name: ivolve-mysql-data
+    name: aegis-mysql-data

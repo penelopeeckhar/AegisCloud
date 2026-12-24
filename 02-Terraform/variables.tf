@@ -13,7 +13,7 @@
 variable "project_name" {
   description = "Project identifier. Used as the prefix for every resource name and as the Project cost-allocation tag."
   type        = string
-  default     = "ivolve"
+  default     = "aegis"
 
   validation {
     # Resource names derived from this end up in DNS names, IAM role names and
@@ -37,7 +37,7 @@ variable "environment" {
 variable "owner" {
   description = "Team or individual responsible for these resources. Applied as the Owner tag for accountability and cleanup."
   type        = string
-  default     = "waleed-darwesh"
+  default     = "abir-majdi"
 }
 
 variable "aws_region" {
@@ -127,9 +127,9 @@ variable "jenkins_root_volume_size" {
 }
 
 variable "key_name" {
-  description = "Name of an existing EC2 key pair used for SSH access. Create it first with: aws ec2 create-key-pair --key-name ivolve-key --query KeyMaterial --output text > ~/.ssh/ivolve-key.pem"
+  description = "Name of an existing EC2 key pair used for SSH access. Create it first with: aws ec2 create-key-pair --key-name aegis-key --query KeyMaterial --output text > ~/.ssh/aegis-key.pem"
   type        = string
-  default     = "ivolve-key"
+  default     = "aegis-key"
 }
 
 variable "enable_sonarqube" {
@@ -202,7 +202,7 @@ variable "cluster_admin_principals" {
 variable "ecr_repository_names" {
   description = "ECR repositories to create — one per microservice. These names must match the imageName passed to the Jenkins shared library."
   type        = list(string)
-  default     = ["ivolve-frontend", "ivolve-auth-service", "ivolve-roadmap-service"]
+  default     = ["aegis-frontend", "aegis-auth-service", "aegis-roadmap-service"]
 }
 
 variable "ecr_image_retention_count" {

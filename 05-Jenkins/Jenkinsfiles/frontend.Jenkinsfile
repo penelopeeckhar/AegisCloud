@@ -20,7 +20,7 @@ microservicePipeline(
     // ECR repository name AND the Kustomize image key. Must match:
     //   * ecr_repository_names in 02-Terraform/terraform.tfvars
     //   * the `name:` entry in 04-Kubernetes/manifests/kustomization.yaml
-    serviceName: 'ivolve-frontend',
+    serviceName: 'aegis-frontend',
 
     // Docker build context, relative to the repository root.
     sourceDir: 'src/frontend',

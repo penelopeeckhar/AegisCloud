@@ -19,11 +19,11 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: frontend
-  namespace: ivolve
+  namespace: aegis
   labels:
     app.kubernetes.io/name: frontend
     app.kubernetes.io/component: frontend
-    app.kubernetes.io/part-of: ivolve
+    app.kubernetes.io/part-of: aegis
   annotations:
     # Wave 3 — last. Both backends are healthy before the frontend accepts a
     # single user request, so nobody ever sees the "service unavailable" page
@@ -49,7 +49,7 @@ spec:
       labels:
         app.kubernetes.io/name: frontend
         app.kubernetes.io/component: frontend
-        app.kubernetes.io/part-of: ivolve
+        app.kubernetes.io/part-of: aegis
     spec:
       serviceAccountName: frontend
       automountServiceAccountToken: false
@@ -73,7 +73,7 @@ spec:
 
       containers:
         - name: frontend
-          image: ivolve-frontend:dev
+          image: aegis-frontend:dev
           imagePullPolicy: IfNotPresent
 
           ports:
@@ -90,10 +90,10 @@ spec:
             # localhost inside a pod is the pod itself. Both MUST be set here.
             - name: AUTH_SERVICE_URL
               valueFrom:
-                configMapKeyRef: { name: ivolve-config, key: AUTH_SERVICE_URL }
+                configMapKeyRef: { name: aegis-config, key: AUTH_SERVICE_URL }
             - name: ROADMAP_SERVICE_URL
               valueFrom:
-                configMapKeyRef: { name: ivolve-config, key: ROADMAP_SERVICE_URL }
+                configMapKeyRef: { name: aegis-config, key: ROADMAP_SERVICE_URL }
 
             # ------------------------------------------------------------------
             # Session signing key
@@ -112,11 +112,11 @@ spec:
             # the upstream application.
             - name: SESSION_SECRET
               valueFrom:
-                secretKeyRef: { name: ivolve-secret, key: SESSION_SECRET }
+                secretKeyRef: { name: aegis-secret, key: SESSION_SECRET }
 
             - name: NODE_ENV
               valueFrom:
-                configMapKeyRef: { name: ivolve-config, key: NODE_ENV }
+                configMapKeyRef: { name: aegis-config, key: NODE_ENV }
 
           # --------------------------------------------------------------------
           # Probes
@@ -204,11 +204,11 @@ apiVersion: v1
 kind: Service
 metadata:
   name: frontend
-  namespace: ivolve
+  namespace: aegis
   labels:
     app.kubernetes.io/name: frontend
     app.kubernetes.io/component: frontend
-    app.kubernetes.io/part-of: ivolve
+    app.kubernetes.io/part-of: aegis
 spec:
   type: ClusterIP
   ports:
@@ -245,13 +245,13 @@ apiVersion: v1
 kind: Service
 metadata:
   name: frontend-nodeport
-  namespace: ivolve
+  namespace: aegis
   labels:
     app.kubernetes.io/name: frontend
     app.kubernetes.io/component: frontend
-    app.kubernetes.io/part-of: ivolve
+    app.kubernetes.io/part-of: aegis
   annotations:
-    ivolve.io/purpose: "Diagnostic / fallback access — the Ingress is the primary path"
+    aegis.io/purpose: "Diagnostic / fallback access — the Ingress is the primary path"
 spec:
   type: NodePort
   ports:
@@ -270,10 +270,10 @@ apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
   name: frontend
-  namespace: ivolve
+  namespace: aegis
   labels:
     app.kubernetes.io/name: frontend
-    app.kubernetes.io/part-of: ivolve
+    app.kubernetes.io/part-of: aegis
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
@@ -320,10 +320,10 @@ apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
   name: frontend
-  namespace: ivolve
+  namespace: aegis
   labels:
     app.kubernetes.io/name: frontend
-    app.kubernetes.io/part-of: ivolve
+    app.kubernetes.io/part-of: aegis
 spec:
   minAvailable: 1
   selector:

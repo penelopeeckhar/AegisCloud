@@ -70,7 +70,7 @@ def call(Map config) {
 
         sh '''
             set -eu
-            git config user.email "jenkins@ivolve.io"
+            git config user.email "jenkins@aegiscloud.local"
             git config user.name  "Jenkins CI"
         '''
 

@@ -3,9 +3,9 @@
 # ==============================================================================
 # One repository per microservice:
 #
-#   <account>.dkr.ecr.<region>.amazonaws.com/ivolve-frontend
-#   <account>.dkr.ecr.<region>.amazonaws.com/ivolve-auth-service
-#   <account>.dkr.ecr.<region>.amazonaws.com/ivolve-roadmap-service
+#   <account>.dkr.ecr.<region>.amazonaws.com/aegis-frontend
+#   <account>.dkr.ecr.<region>.amazonaws.com/aegis-auth-service
+#   <account>.dkr.ecr.<region>.amazonaws.com/aegis-roadmap-service
 #
 # Separate repositories (rather than one repository with a service prefix in the
 # tag) give per-service IAM scoping, per-service lifecycle rules, and a clean
@@ -25,7 +25,7 @@ resource "aws_ecr_repository" "this" {
   #
   # This is the single most valuable setting here. With MUTABLE tags, a rebuild
   # can silently replace the image behind a tag that is already running in the
-  # cluster, so `ivolve-frontend:42` no longer means what it meant when it was
+  # cluster, so `aegis-frontend:42` no longer means what it meant when it was
   # scanned and approved. Immutability makes every tag a permanent, auditable
   # reference — which is exactly what a GitOps deployment records in Git.
   #

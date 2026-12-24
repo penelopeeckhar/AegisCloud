@@ -24,7 +24,7 @@
 #   helm repo add eks https://aws.github.io/eks-charts
 #   helm install aws-load-balancer-controller eks/aws-load-balancer-controller \
 #     -n kube-system \
-#     --set clusterName=ivolve-dev-eks \
+#     --set clusterName=aegis-dev-eks \
 #     --set serviceAccount.create=true \
 #     --set serviceAccount.name=aws-load-balancer-controller \
 #     --set serviceAccount.annotations."eks\.amazonaws\.com/role-arn"=$(
@@ -37,10 +37,10 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: frontend
-  namespace: ivolve
+  namespace: aegis
   labels:
     app.kubernetes.io/name: frontend
-    app.kubernetes.io/part-of: ivolve
+    app.kubernetes.io/part-of: aegis
   annotations:
     # Applied last, once the frontend Service has endpoints. Creating the ALB
     # before any healthy target exists means the target group starts unhealthy
@@ -107,7 +107,7 @@ metadata:
     # --------------------------------------------------------------------------
     # Operational
     # --------------------------------------------------------------------------
-    alb.ingress.kubernetes.io/group.name: ivolve-dev-alb
+    alb.ingress.kubernetes.io/group.name: aegis-dev-alb
     alb.ingress.kubernetes.io/tags: >-
       Project=CloudDevOpsProject,Environment=dev,ManagedBy=Kubernetes
 
@@ -136,7 +136,7 @@ spec:
     # you want when the only address is the ALB's auto-generated DNS name.
     #
     # Once a real domain exists, add:
-    #   - host: ivolve.example.com
+    #   - host: aegis.example.com
     # and point a Route 53 alias record at the ALB.
     - host: app.example.com
       http:

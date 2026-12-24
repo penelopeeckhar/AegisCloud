@@ -55,7 +55,7 @@
     name: "{{ item.name }}"
     value: "{{ item.value }}"
     state: present
-    sysctl_file: /etc/sysctl.d/99-ivolve.conf
+    sysctl_file: /etc/sysctl.d/99-aegis.conf
     reload: true
   loop: "{{ common_sysctl_settings }}"
   loop_control:
@@ -91,7 +91,7 @@
   # Security patches only, and never an automatic reboot — an unplanned reboot
   # in the middle of a build loses the workspace and fails the job.
   ansible.builtin.copy:
-    dest: /etc/apt/apt.conf.d/51ivolve-unattended
+    dest: /etc/apt/apt.conf.d/51aegis-unattended
     owner: root
     group: root
     mode: "0644"

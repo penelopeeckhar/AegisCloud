@@ -23,9 +23,9 @@
  * That regex matches EVERY line beginning with `image:`. Verified against this
  * repository's actual rendered output, there are 5 image references:
  *
- *     ivolve-auth-service      ← should be replaced
- *     ivolve-frontend          ← should be replaced
- *     ivolve-roadmap-service   ← should be replaced
+ *     aegis-auth-service      ← should be replaced
+ *     aegis-frontend          ← should be replaced
+ *     aegis-roadmap-service   ← should be replaced
  *     busybox:1.36             ← init container — MUST NOT be replaced
  *     mysql:8.0                ← the database  — MUST NOT be replaced
  *
@@ -37,7 +37,7 @@
  * so a release diff is three lines instead of whole-file churn.
  *
  * @param manifestDir  Directory containing kustomization.yaml
- * @param imageName    Kustomize image key, e.g. 'ivolve-frontend'
+ * @param imageName    Kustomize image key, e.g. 'aegis-frontend'
  * @param newImage     Full new reference '<registry>/<name>:<tag>'
  *
  * @return true if the manifest changed, false if it was already up to date.

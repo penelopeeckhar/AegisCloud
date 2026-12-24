@@ -60,14 +60,9 @@ body {
   object-fit: contain;
 }
 
-.ivolve-logo {
+.aegis-logo {
   width: 150px;
   max-height: 85px;
-}
-
-.nti-logo {
-  width: 145px;
-  max-height: 80px;
 }
 
 .logo-divider {
@@ -201,14 +196,9 @@ nav {
   object-fit: contain;
 }
 
-.nav-ivolve-logo {
+.nav-aegis-logo {
   width: 90px;
   height: 48px;
-}
-
-.nav-nti-logo {
-  width: 80px;
-  height: 45px;
 }
 
 .nav-divider {
@@ -373,23 +363,15 @@ nav form {
     gap: 18px;
   }
 
-  .ivolve-logo {
+  .aegis-logo {
     width: 120px;
-  }
-
-  .nti-logo {
-    width: 115px;
   }
 
   .nav-title {
     display: none;
   }
 
-  .nav-ivolve-logo {
+  .nav-aegis-logo {
     width: 75px;
-  }
-
-  .nav-nti-logo {
-    width: 70px;
   }
 }

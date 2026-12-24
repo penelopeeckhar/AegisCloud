@@ -4,7 +4,7 @@
  * dockerBuildImage — build a container image with provenance labels
  * ==============================================================================
  *
- * @param image        Full tagged reference, e.g. '123.dkr.ecr…/ivolve-frontend:42-a1b2c3d'
+ * @param image        Full tagged reference, e.g. '123.dkr.ecr…/aegis-frontend:42-a1b2c3d'
  * @param context      Build context directory, e.g. 'src/frontend'
  * @param commit       Full git SHA, recorded as an OCI label
  * @param buildNumber  Jenkins build number, recorded as an OCI label

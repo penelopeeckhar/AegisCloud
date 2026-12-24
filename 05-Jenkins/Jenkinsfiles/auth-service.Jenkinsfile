@@ -14,7 +14,7 @@
 @Library('shared-library') _
 
 microservicePipeline(
-    serviceName: 'ivolve-auth-service',
+    serviceName: 'aegis-auth-service',
     sourceDir: 'src/auth-service',
     language: 'python',
 

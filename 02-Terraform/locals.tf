@@ -7,7 +7,7 @@
 
 locals {
   # Every resource in the project is named "<project>-<environment>-<thing>",
-  # e.g. ivolve-dev-vpc, ivolve-dev-jenkins, ivolve-dev-eks. This makes it
+  # e.g. aegis-dev-vpc, aegis-dev-jenkins, aegis-dev-eks. This makes it
   # trivial to identify ownership in the console and to filter in Cost Explorer.
   name_prefix = "${var.project_name}-${var.environment}"
 

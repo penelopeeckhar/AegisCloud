@@ -20,7 +20,7 @@
 # `kustomize edit set image` operates on the parsed object graph and changes
 # only the named image, wherever it appears:
 #
-#     kustomize edit set image ivolve-frontend=$ECR/ivolve-frontend:42-a1b2c3d
+#     kustomize edit set image aegis-frontend=$ECR/aegis-frontend:42-a1b2c3d
 #
 # It rewrites THIS file rather than the manifests, so the deployment manifests
 # stay clean and the Git diff for a release is three lines instead of a
@@ -31,7 +31,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 metadata:
-  name: ivolve-application
+  name: aegis-application
 
 # ------------------------------------------------------------------------------
 # Resources — applied in this order
@@ -57,15 +57,15 @@ resources:
 # ------------------------------------------------------------------------------
 # Namespace
 # ------------------------------------------------------------------------------
-# Forces every namespaced resource into `ivolve`, even if a manifest forgot to
+# Forces every namespaced resource into `aegis`, even if a manifest forgot to
 # set it. Cluster-scoped objects (the StorageClass) are correctly left alone.
-namespace: ivolve
+namespace: aegis
 
 # ------------------------------------------------------------------------------
 # Images — REWRITTEN BY THE JENKINS PIPELINE
 # ------------------------------------------------------------------------------
 # `name` matches the image reference as written in the Deployment manifests
-# (e.g. `image: ivolve-frontend:dev`). Kustomize substitutes newName/newTag.
+# (e.g. `image: aegis-frontend:dev`). Kustomize substitutes newName/newTag.
 #
 # Replace 123456789012 with your account ID, or let the pipeline do it:
 #     terraform -chdir=02-Terraform output -raw ecr_registry
@@ -73,14 +73,14 @@ namespace: ivolve
 
 
 images:
-- name: ivolve-auth-service
-  newName: localhost:5001/ivolve-auth-service
+- name: aegis-auth-service
+  newName: localhost:5001/aegis-auth-service
   newTag: 6-32b99aa
-- name: ivolve-frontend
-  newName: localhost:5001/ivolve-frontend
+- name: aegis-frontend
+  newName: localhost:5001/aegis-frontend
   newTag: 2-71a31ec
-- name: ivolve-roadmap-service
-  newName: localhost:5001/ivolve-roadmap-service
+- name: aegis-roadmap-service
+  newName: localhost:5001/aegis-roadmap-service
   newTag: 3-a270010
 
 # ------------------------------------------------------------------------------
@@ -102,5 +102,5 @@ labels:
 # Common annotations
 # ------------------------------------------------------------------------------
 commonAnnotations:
-  ivolve.io/managed-by: ArgoCD
-  ivolve.io/repository: https://github.com/WaleedDarwesh/CloudDevOpsProject
+  aegis.io/managed-by: ArgoCD
+  aegis.io/repository: https://github.com/penelopeeckhar/AegisCloud

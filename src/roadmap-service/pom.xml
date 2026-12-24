@@ -11,7 +11,7 @@
         <relativePath/>
     </parent>
 
-    <groupId>com.ivolve</groupId>
+    <groupId>com.aegis</groupId>
     <artifactId>roadmap-service</artifactId>
     <version>1.0.0</version>
 

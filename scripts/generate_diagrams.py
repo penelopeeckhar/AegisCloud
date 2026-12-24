@@ -168,7 +168,7 @@ def architecture_overview() -> None:
     Git → reconcile → run → observe."""
 
     with Diagram(
-        "iVolve Cloud DevOps Capstone — Architecture Overview",
+        "Aegis Cloud DevOps Capstone — Architecture Overview",
         filename=str(OUTPUT_DIR / "01-architecture-overview"),
         outformat="png",
         show=False,
@@ -213,7 +213,7 @@ def architecture_overview() -> None:
         with Cluster("AWS — EKS Cluster", graph_attr=_c("AWS", "#FFF7ED", "#EA580C")):
             alb = ElbApplicationLoadBalancer("ALB\ninternet-facing")
 
-            with Cluster("namespace: ivolve", graph_attr=_c("ivolve", "#EFF6FF", "#2563EB")):
+            with Cluster("namespace: aegis", graph_attr=_c("aegis", "#EFF6FF", "#2563EB")):
                 ingress = Ingress("Ingress\n(alb class)")
                 frontend = Deploy("frontend\nNode 22 · :3000")
                 auth = Deploy("auth-service\nPython 3.12 · :5000")
@@ -391,7 +391,7 @@ def cicd_pipeline() -> None:
 
         with Cluster("GitOps — ArgoCD (in cluster)", graph_attr=_c("GitOps", "#F0FDF4", "#16A34A")):
             argo = ArgoCD("ArgoCD\nautomated sync\nprune + selfHeal")
-            cluster = EKS("EKS\nnamespace: ivolve")
+            cluster = EKS("EKS\nnamespace: aegis")
 
             argo >> Edge(color="#16A34A", penwidth="2.0", label=" applies by wave") >> cluster
 
@@ -419,7 +419,7 @@ def kubernetes_runtime() -> None:
     # left-to-right (ingress -> frontend -> backend -> data) mirrors the
     # request path and keeps the aspect ratio close to landscape.
     with Diagram(
-        "Kubernetes Runtime — namespace: ivolve",
+        "Kubernetes Runtime — namespace: aegis",
         filename=str(OUTPUT_DIR / "04-kubernetes-runtime"),
         outformat="png",
         show=False,
@@ -433,7 +433,7 @@ def kubernetes_runtime() -> None:
         with Cluster("kube-system", graph_attr=_c("kube-system", "#F1F5F9", "#64748B")):
             lb_controller = ServiceAccount("AWS Load Balancer\nController (IRSA)")
 
-        with Cluster("namespace: ivolve", graph_attr=_c("ivolve", "#EFF6FF", "#2563EB")):
+        with Cluster("namespace: aegis", graph_attr=_c("aegis", "#EFF6FF", "#2563EB")):
             ingress = Ingress("Ingress\n(alb class)\nroutes to frontend ONLY")
 
             with Cluster("Configuration", graph_attr=_c("Config", "#FEFCE8", "#CA8A04")):

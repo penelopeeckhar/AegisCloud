@@ -62,7 +62,7 @@ resource "aws_eks_access_policy_association" "admins" {
 # ------------------------------------------------------------------------------
 # Lets the pipeline run `kubectl rollout status` to confirm a deployment landed.
 #
-# Deliberately scoped to the `ivolve` namespace with EDIT rather than ADMIN:
+# Deliberately scoped to the `aegis` namespace with EDIT rather than ADMIN:
 #
 #   * EDIT can read and modify workloads but cannot create/delete RBAC objects,
 #     so a compromised pipeline cannot escalate its own privileges.
@@ -83,7 +83,7 @@ resource "aws_eks_access_entry" "jenkins" {
 
   # Identity presented to Kubernetes RBAC. Shows up verbatim in the audit log,
   # so a `kubectl delete` traced back to this name is unambiguous.
-  kubernetes_groups = ["ivolve-ci"]
+  kubernetes_groups = ["aegis-ci"]
 
   tags = merge(var.tags, {
     Name = "${var.cluster_name}-jenkins-access"
@@ -100,7 +100,7 @@ resource "aws_eks_access_policy_association" "jenkins" {
 
   access_scope {
     type       = "namespace"
-    namespaces = ["ivolve"]
+    namespaces = ["aegis"]
   }
 
   depends_on = [aws_eks_access_entry.jenkins]

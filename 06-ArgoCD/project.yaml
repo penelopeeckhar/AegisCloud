@@ -20,14 +20,14 @@
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
-  name: ivolve
+  name: aegis
   namespace: argocd
   # Without this finalizer, deleting the AppProject orphans its Applications,
   # which then cannot be deleted cleanly.
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
-  description: iVolve DevOps Roadmap — capstone application
+  description: Aegis DevOps Roadmap — capstone application
 
   # ----------------------------------------------------------------------------
   # Permitted source repositories
@@ -43,7 +43,7 @@ spec:
   # ----------------------------------------------------------------------------
   destinations:
     - server: https://kubernetes.default.svc
-      namespace: ivolve
+      namespace: aegis
     - server: https://kubernetes.default.svc
       namespace: monitoring
 
@@ -115,14 +115,14 @@ spec:
     - name: read-only
       description: View application state without the ability to sync or modify
       policies:
-        - p, proj:ivolve:read-only, applications, get, ivolve/*, allow
+        - p, proj:aegis:read-only, applications, get, aegis/*, allow
       groups:
-        - ivolve-developers
+        - aegis-developers
 
     - name: deployer
       description: May trigger a sync, but not modify the Application definition
       policies:
-        - p, proj:ivolve:deployer, applications, get, ivolve/*, allow
-        - p, proj:ivolve:deployer, applications, sync, ivolve/*, allow
+        - p, proj:aegis:deployer, applications, get, aegis/*, allow
+        - p, proj:aegis:deployer, applications, sync, aegis/*, allow
       groups:
-        - ivolve-operators
+        - aegis-operators

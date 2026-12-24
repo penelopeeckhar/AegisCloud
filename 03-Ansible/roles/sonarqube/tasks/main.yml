@@ -27,7 +27,7 @@
     name: vm.max_map_count
     value: "262144"
     state: present
-    sysctl_file: /etc/sysctl.d/99-ivolve.conf
+    sysctl_file: /etc/sysctl.d/99-aegis.conf
     reload: true
 
 - name: Create the SonarQube directory structure

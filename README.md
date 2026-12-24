@@ -52,6 +52,7 @@ AegisCloud reproduces a modern software delivery lifecycle on a single Debian VM
 * Images are published to a **local registry** (`localhost:5001`).
 * Jenkins commits the new image tag to Git; **ArgoCD** reconciles the **k3s** cluster to that state.
 * **Prometheus, Grafana and Alertmanager** observe the result.
+* **Alertmanager** sends alerts to Slack: run `SLACK_WEBHOOK_URL=<webhook> make mon-install`; the webhook stays in a Kubernetes Secret, never in Git.
 
 The goal is not to install tools side by side, but to make them work together as one delivery platform.
 
@@ -150,7 +151,7 @@ flowchart LR
 | Findings | n/a | Vulnerable dependencies upgraded after Trivy reported them |
 | ArgoCD | n/a | `ignoreDifferences` rule for the MySQL StatefulSet so the application reports `Synced` |
 
-Source files from the original project were not rewritten: changes are kept in the overlay or in small, targeted commits.
+Changes are kept in the overlay or in targeted commits; resources were renamed to the AegisCloud naming. The screenshots below were taken before that renaming.
 
 ---
 

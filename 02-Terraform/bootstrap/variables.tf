@@ -1,7 +1,7 @@
 variable "project_name" {
   description = "Project identifier, used as the bucket-name prefix. Must match project_name in the parent configuration."
   type        = string
-  default     = "ivolve"
+  default     = "aegis"
 }
 
 variable "aws_region" {

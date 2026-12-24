@@ -57,7 +57,7 @@ locals {
 # REQUIRED for this project to work at all.
 #
 # The MySQL StatefulSet in Phase 4 declares a volumeClaimTemplate backed by the
-# `ivolve-storage` StorageClass, whose provisioner is ebs.csi.aws.com. Something
+# `aegis-storage` StorageClass, whose provisioner is ebs.csi.aws.com. Something
 # must call CreateVolume/AttachVolume against the EC2 API on the cluster's
 # behalf; that something is this driver, and these are its permissions.
 #
