@@ -21,11 +21,24 @@ spec:
     remediation: {retries: 2}
   upgrade:
     remediation: {retries: 2, strategy: rollback}
+  # ${...} comes from the ConfigMap "cluster-vars" written by Terraform, which
+  # is what makes dev and prod differ. The value after ":=" is the default.
   values:
     telemetry:
       enabled: true
+    ingress:
+      enabled: true
+      host: ${app_host:=aegis.local}
+      clusterIssuer: aegis-ca
+    mysql:
+      storage: ${mysql_storage:=5Gi}
     # Released image versions: a deployment is a commit on these lines.
     services:
       auth-service: {image: {tag: "1.0.0"}}
       roadmap-service: {image: {tag: "1.0.0"}}
-      frontend: {image: {tag: "1.0.0"}}
+      frontend:
+        image: {tag: "1.0.0"}
+        autoscaling:
+          minReplicas: ${frontend_min_replicas:=1}
+          maxReplicas: ${frontend_max_replicas:=4}
+          cpu: 70

@@ -1,6 +1,7 @@
 ---
 # Flux follows the main branch and applies, in order:
-#   operator + observability  ->  application (Helm chart)
+#   operator + observability + infrastructure (Traefik, cert-manager)
+#     ->  certificates  ->  application (Helm chart)
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:
@@ -43,15 +44,49 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
+  name: aegis-infrastructure
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 8m
+  path: ./10-Flux/infrastructure
+  prune: true
+  wait: true
+  sourceRef: {kind: GitRepository, name: aegiscloud}
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: aegis-certificates
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: aegis-infrastructure
+  interval: 10m
+  retryInterval: 30s
+  timeout: 3m
+  path: ./10-Flux/certificates
+  prune: true
+  wait: true
+  sourceRef: {kind: GitRepository, name: aegiscloud}
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
   name: aegis-app
   namespace: flux-system
 spec:
   dependsOn:
     - name: aegis-operator
     - name: aegis-observability
+    - name: aegis-certificates
   interval: 10m
   retryInterval: 1m
   timeout: 12m
+  postBuild:
+    substituteFrom:
+      - {kind: ConfigMap, name: cluster-vars, optional: true}
   path: ./10-Flux/app
   prune: true
   wait: true

@@ -4,7 +4,8 @@ image:
   pullPolicy: IfNotPresent
 
 # Secret created outside Git. Expected keys: MYSQL_ROOT_PASSWORD,
-# MYSQL_PASSWORD, DB_PASSWORD (same value as MYSQL_PASSWORD), SESSION_SECRET.
+# MYSQL_PASSWORD, DB_PASSWORD (same value as MYSQL_PASSWORD), SESSION_SECRET,
+# REDIS_PASSWORD.
 existingSecret: aegis-secret
 
 # One entry = one Deployment, Service, ServiceAccount, HPA, PodDisruptionBudget
@@ -51,9 +52,10 @@ services:
       NODE_ENV: production
       AUTH_SERVICE_URL: http://auth-service:5000
       ROADMAP_SERVICE_URL: http://roadmap-service:8080
-    secretEnv: [SESSION_SECRET]
+      REDIS_HOST: redis
+    secretEnv: [SESSION_SECRET, REDIS_PASSWORD]
     public: true  # reachable from outside the namespace
-    allowTo: [auth-service, roadmap-service]
+    allowTo: [auth-service, roadmap-service, redis]
     autoscaling: {minReplicas: 1, maxReplicas: 4, cpu: 70}
     resources:
       requests: {cpu: 100m, memory: 128Mi}
@@ -69,10 +71,27 @@ mysql:
     requests: {cpu: 250m, memory: 512Mi}
     limits: {cpu: "1", memory: 768Mi}
 
+  # Daily dump, kept in its own volume. Restore: see docs/RUNBOOK.md.
+  backup:
+    enabled: true
+    schedule: "0 2 * * *"
+    keep: 7
+    storage: 2Gi
+
+# Sessions of the frontend, shared by its replicas. Not persisted: losing Redis
+# only means logging in again.
+redis:
+  image: valkey/valkey:8-alpine
+  resources:
+    requests: {cpu: 20m, memory: 32Mi}
+    limits: {cpu: 200m, memory: 96Mi}
+
 ingress:
   enabled: false
   className: traefik
   host: aegis.local
+  # cert-manager issuer. Empty = plain HTTP.
+  clusterIssuer: ""
 
 networkPolicy:
   enabled: true

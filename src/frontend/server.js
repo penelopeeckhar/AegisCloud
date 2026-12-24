@@ -1,13 +1,31 @@
 const express = require("express");
 const session = require("express-session");
 const axios = require("axios");
+const { RedisStore } = require("connect-redis");
+const { createClient } = require("redis");
 const path = require("path");
 
 const app = express();
 const PORT = 3000;
 const AUTH_SERVICE_URL = process.env.AUTH_SERVICE_URL || "http://localhost:5000";
 const ROADMAP_SERVICE_URL = process.env.ROADMAP_SERVICE_URL || "http://localhost:8080";
+const REDIS_HOST = process.env.REDIS_HOST;
 
+// With REDIS_HOST, sessions are shared by all replicas. Without it (single
+// container), they stay in memory.
+let store;
+if (REDIS_HOST) {
+  const client = createClient({
+    socket: { host: REDIS_HOST, port: 6379 },
+    password: process.env.REDIS_PASSWORD
+  });
+  client.on("error", (err) => console.error("Redis error:", err.message));
+  client.connect().catch(() => {});
+  store = new RedisStore({ client, prefix: "session:" });
+}
+
+// Behind the ingress, X-Forwarded-Proto tells whether the client used HTTPS.
+app.set("trust proxy", 1);
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 
@@ -17,10 +35,11 @@ app.use(express.static(path.join(__dirname, "public")));
 
 app.use(
   session({
+    store,
     secret: process.env.SESSION_SECRET || "change-me-in-k8s",
     resave: false,
     saveUninitialized: false,
-    cookie: { httpOnly: true, maxAge: 60 * 60 * 1000 }
+    cookie: { httpOnly: true, secure: "auto", sameSite: "lax", maxAge: 60 * 60 * 1000 }
   })
 );
 

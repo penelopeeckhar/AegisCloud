@@ -5,8 +5,17 @@ kind: Ingress
 metadata:
   name: aegis
   labels: {{- include "aegis.labels" (dict "root" $ "name" "frontend") | nindent 4 }}
+  {{- with .Values.ingress.clusterIssuer }}
+  annotations:
+    cert-manager.io/cluster-issuer: {{ . }}
+  {{- end }}
 spec:
   ingressClassName: {{ .Values.ingress.className }}
+  {{- if .Values.ingress.clusterIssuer }}
+  tls:
+    - hosts: [{{ .Values.ingress.host }}]
+      secretName: aegis-tls
+  {{- end }}
   rules:
     - host: {{ .Values.ingress.host }}
       http:

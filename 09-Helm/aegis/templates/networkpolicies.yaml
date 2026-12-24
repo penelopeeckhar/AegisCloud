@@ -1,4 +1,5 @@
 {{- if .Values.networkPolicy.enabled }}
+{{- $dataPorts := dict "mysql" 3306 "redis" 6379 }}
 ---
 # Everything is denied by default; each service then opens only what it needs.
 apiVersion: networking.k8s.io/v1
@@ -17,23 +18,44 @@ spec:
       ports:
         - {protocol: UDP, port: 53}
         - {protocol: TCP, port: 53}
+{{- range $store, $port := $dataPorts }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: mysql
+  name: {{ $store }}
 spec:
   podSelector:
-    matchLabels: {app.kubernetes.io/name: mysql}
+    matchLabels: {app.kubernetes.io/name: {{ $store }}}
   policyTypes: [Ingress]
   ingress:
     - from:
-        {{- range $name, $svc := .Values.services }}
-        {{- if has "mysql" ($svc.allowTo | default list) }}
+        {{- range $name, $svc := $.Values.services }}
+        {{- if has $store ($svc.allowTo | default list) }}
         - podSelector:
             matchLabels: {app.kubernetes.io/name: {{ $name }}}
         {{- end }}
         {{- end }}
+        {{- if eq $store "mysql" }}
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: mysql-backup}
+        {{- end }}
+      ports:
+        - {protocol: TCP, port: {{ $port }}}
+{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mysql-backup
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: mysql-backup}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: mysql}
       ports:
         - {protocol: TCP, port: 3306}
 {{- range $name, $svc := .Values.services }}
@@ -64,7 +86,7 @@ spec:
         - podSelector:
             matchLabels: {app.kubernetes.io/name: {{ . }}}
       ports:
-        - {protocol: TCP, port: {{ if eq . "mysql" }}3306{{ else }}{{ (index $.Values.services .).port }}{{ end }}}
+        - {protocol: TCP, port: {{ if hasKey $dataPorts . }}{{ get $dataPorts . }}{{ else }}{{ (index $.Values.services .).port }}{{ end }}}
     {{- end }}
     {{- if $telemetry }}
     - to:

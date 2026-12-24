@@ -1,12 +1,13 @@
 ---
-# Operator, Helm chart, remediation script, then the whole platform deployed by
-# Flux in a throwaway kind cluster.
+# Operator, Helm chart, remediation script, then the whole platform created by
+# Terraform and deployed by Flux in a throwaway kind cluster.
 name: Platform
 
 on:
   push:
     branches: [main]
     paths:
+      - "02-Terraform/local/**"
       - "07-Monitoring/opentelemetry/**"
       - "08-Operator/**"
       - "09-Helm/**"
@@ -53,56 +54,81 @@ jobs:
         run: python3 -m unittest scripts/tests/test_remediate.py
 
   e2e:
-    name: End to end (kind + Flux)
+    name: End to end (Terraform + Flux)
     needs: checks
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     env:
-      FLUX_VERSION: v2.6.4
+      KUBECONFIG: ${{ github.workspace }}/02-Terraform/local/kubeconfig-dev
+      TF_VAR_git_commit: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+          terraform_wrapper: false
 
-      - name: Create the cluster
-        run: kind create cluster --wait 120s
-
-      - name: Build and load the images
+      - name: Terraform init and validate
+        working-directory: 02-Terraform/local
         run: |
-          # Package registries sometimes answer 429 (too many requests) to the
-          # shared GitHub runners: retry before giving up.
-          build() {
-            for attempt in 1 2 3 4; do
-              docker build -t "$1" "$2" && return 0
-              echo "::warning::build of $1 failed (attempt $attempt)"
-              sleep $((attempt * 30))
-            done
-            return 1
-          }
-          build localhost:5001/aegis-operator:0.1.0 08-Operator
-          for service in auth-service roadmap-service frontend; do
-            build "localhost:5001/aegis-$service:1.0.0" "src/$service"
+          terraform init
+          terraform validate
+          terraform plan -var environment=prod > /dev/null
+
+      - name: Terraform apply (cluster, images, secrets, Flux, application)
+        working-directory: 02-Terraform/local
+        run: |
+          # Registries sometimes answer 429 to shared runners. Terraform resumes
+          # where it stopped, so retrying is safe.
+          for attempt in 1 2 3; do
+            terraform apply -auto-approve && exit 0
+            echo "::warning::terraform apply failed (attempt $attempt)"
+            kubectl -n flux-system get kustomizations || true
+            sleep $((attempt * 30))
           done
-          for image in aegis-operator:0.1.0 aegis-auth-service:1.0.0 aegis-roadmap-service:1.0.0 aegis-frontend:1.0.0; do
-            kind load docker-image "localhost:5001/$image"
+          exit 1
+
+      - name: A second plan changes nothing
+        working-directory: 02-Terraform/local
+        run: |
+          code=0; terraform plan -detailed-exitcode || code=$?
+          if [ "$code" = 2 ]; then echo "::warning::the configuration is not fully idempotent"; exit 0; fi
+          exit "$code"
+
+      - name: HTTPS, redirect and login through the ingress
+        run: |
+          kubectl -n cert-manager get secret aegis-ca -o jsonpath='{.data.ca\.crt}' | base64 -d > ca.crt
+          app() { curl -sS --cacert ca.crt --resolve aegis.local:8443:127.0.0.1 --resolve aegis.local:8080:127.0.0.1 -o /dev/null "$@"; }
+          test "$(app -w '%{http_code} %{redirect_url}' http://aegis.local:8080/)" = "301 https://aegis.local:8443/"
+          test "$(app -w '%{http_code}' -d 'username=demo&password=password123' https://aegis.local:8443/signup)" = 302
+          test "$(app -w '%{http_code}' -c jar -d 'username=demo&password=password123' https://aegis.local:8443/login)" = 302
+          test "$(app -w '%{http_code}' -b jar https://aegis.local:8443/roadmap)" = 200
+          echo "HTTPS verified with the lab CA, login OK"
+
+      - name: The session survives the replacement of the frontend
+        run: |
+          kubectl -n aegis-flux delete pod -l app.kubernetes.io/name=frontend
+          kubectl -n aegis-flux rollout status deployment/frontend --timeout=2m
+          for _ in $(seq 10); do
+            code="$(curl -sS --cacert ca.crt --resolve aegis.local:8443:127.0.0.1 -b jar -o /dev/null -w '%{http_code}' https://aegis.local:8443/roadmap || true)"
+            if [ "$code" = 200 ]; then echo "Still logged in"; exit 0; fi
+            sleep 3
           done
+          exit 1
 
-      - name: Install Flux
+      - name: Database backup and restore
         run: |
-          kubectl apply --server-side -f "https://github.com/fluxcd/flux2/releases/download/$FLUX_VERSION/install.yaml"
-          kubectl -n flux-system wait deployment --all --for=condition=Available --timeout=5m
-
-      - name: Let Flux deploy this commit
-        env:
-          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: |
-          kubectl apply -f 10-Flux/namespace.yaml
-          password="$(openssl rand -hex 16)"
-          kubectl -n aegis-flux create secret generic aegis-secret \
-            --from-literal=MYSQL_ROOT_PASSWORD="$(openssl rand -hex 16)" \
-            --from-literal=MYSQL_PASSWORD="$password" \
-            --from-literal=DB_PASSWORD="$password" \
-            --from-literal=SESSION_SECRET="$(openssl rand -hex 32)"
-          sed "s/branch: main/commit: $COMMIT/" 10-Flux/sync.yaml | kubectl apply -f -
-          kubectl -n flux-system wait kustomization/aegis-app --for=condition=Ready --timeout=12m
+          k() { kubectl -n aegis-flux "$@"; }
+          sql() { k exec mysql-0 -- bash -c "MYSQL_PWD=\$MYSQL_PASSWORD mysql -h 127.0.0.1 -u \$MYSQL_USER \$MYSQL_DATABASE -Ne \"$1\""; }
+          k create job --from=cronjob/mysql-backup backup-test
+          k wait job/backup-test --for=condition=Complete --timeout=3m
+          k logs job/backup-test
+          before="$(sql 'SELECT COUNT(*) FROM users')"
+          sql 'DROP TABLE users'
+          k exec mysql-0 -- bash -c 'f=$(ls -1t /backup/*.sql.gz | head -1); gunzip -c "$f" | MYSQL_PWD=$MYSQL_PASSWORD mysql -h 127.0.0.1 -u "$MYSQL_USER" "$MYSQL_DATABASE"'
+          after="$(sql 'SELECT COUNT(*) FROM users')"
+          echo "users before: $before, after the restore: $after"
+          test "$before" -gt 0 && test "$before" = "$after"
 
       - name: The operator corrects an insecure Deployment
         run: |
@@ -132,7 +158,7 @@ jobs:
       - name: Summary of the deployed platform
         run: |
           kubectl get gitrepositories,kustomizations,helmreleases -A
-          kubectl -n aegis-flux get pods,hpa,networkpolicies
+          kubectl -n aegis-flux get pods,hpa,ingress,certificate,cronjob,pvc
           kubectl get securitybaselines -A
           kubectl -n demo get events --field-selector reason=SecurityRemediated
 

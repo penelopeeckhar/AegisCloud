@@ -22,7 +22,7 @@ provider "aws" {
       Environment = var.environment
       ManagedBy   = "Terraform"
       Owner       = var.owner
-      Repository  = "CloudDevOpsProject"
+      Repository  = "AegisCloud"
     }
   }
 }

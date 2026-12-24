@@ -1,0 +1,30 @@
+---
+# A private certificate authority for the lab: self-signed root, then an issuer
+# that signs the certificates of the Ingresses. With a public domain, replace
+# "aegis-ca" by an ACME (Let's Encrypt) issuer, nothing else changes.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: selfsigned
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: aegis-ca
+  namespace: cert-manager
+spec:
+  isCA: true
+  commonName: AegisCloud Lab CA
+  secretName: aegis-ca
+  duration: 8760h
+  privateKey: {algorithm: ECDSA, size: 256}
+  issuerRef: {kind: ClusterIssuer, name: selfsigned}
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: aegis-ca
+spec:
+  ca: {secretName: aegis-ca}

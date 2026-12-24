@@ -1,0 +1,58 @@
+{{- $ctx := dict "root" $ "name" "redis" }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  labels: {{- include "aegis.labels" $ctx | nindent 4 }}
+spec:
+  selector: {{- include "aegis.selector" $ctx | nindent 4 }}
+  ports:
+    - {name: redis, port: 6379, targetPort: redis}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  labels: {{- include "aegis.labels" $ctx | nindent 4 }}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {{- include "aegis.selector" $ctx | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "aegis.labels" $ctx | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 5
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: redis
+          image: {{ .Values.redis.image }}
+          # The configuration is read from stdin so that the password does not
+          # appear in the process list.
+          command: [sh, -c]
+          args:
+            - |
+              printf 'requirepass %s\nsave ""\nappendonly no\nmaxmemory 64mb\nmaxmemory-policy volatile-lru\n' "$REDIS_PASSWORD" \
+                | valkey-server -
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: {{ .Values.existingSecret }}, key: REDIS_PASSWORD}
+          ports:
+            - {name: redis, containerPort: 6379}
+          readinessProbe:
+            tcpSocket: {port: redis}
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: redis}
+            periodSeconds: 15
+          resources: {{- toYaml .Values.redis.resources | nindent 12 }}
+          securityContext: {{- include "aegis.containerSecurity" $ | nindent 12 }}

@@ -1,0 +1,62 @@
+{{- if .Values.mysql.backup.enabled }}
+{{- $ctx := dict "root" $ "name" "mysql-backup" }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: mysql-backup
+  labels: {{- include "aegis.labels" $ctx | nindent 4 }}
+spec:
+  schedule: {{ .Values.mysql.backup.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 600
+      template:
+        metadata:
+          labels: {{- include "aegis.labels" $ctx | nindent 12 }}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            fsGroup: 999
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: {{ .Values.mysql.image }}
+              command: [bash, -euo, pipefail, -c]
+              # Written under a temporary name: a failed dump never looks valid.
+              args:
+                - |
+                  file="/backup/{{ .Values.mysql.database }}-$(date -u +%Y%m%dT%H%M%SZ).sql.gz"
+                  mysqldump --host=mysql --user="$DB_USER" --single-transaction --no-tablespaces "$DB_NAME" | gzip > "$file.tmp"
+                  gzip --test "$file.tmp"
+                  mv "$file.tmp" "$file"
+                  ls -1t /backup/*.sql.gz | tail -n +{{ add .Values.mysql.backup.keep 1 }} | while read -r old; do rm -- "$old"; done
+                  ls -l /backup
+              env:
+                - {name: DB_NAME, value: {{ .Values.mysql.database | quote }}}
+                - {name: DB_USER, value: {{ .Values.mysql.user | quote }}}
+                - name: MYSQL_PWD
+                  valueFrom:
+                    secretKeyRef: {name: {{ .Values.existingSecret }}, key: DB_PASSWORD}
+              resources:
+                requests: {cpu: 50m, memory: 64Mi}
+                limits: {cpu: 500m, memory: 256Mi}
+              securityContext: {{- include "aegis.containerSecurity" $ | nindent 16 }}
+              volumeMounts:
+                - {name: backup, mountPath: /backup}
+                - {name: tmp, mountPath: /tmp}
+          volumes:
+            - name: backup
+              persistentVolumeClaim: {claimName: backup-mysql-0}  # see mysql.yaml
+            - name: tmp
+              emptyDir: {}
+{{- end }}

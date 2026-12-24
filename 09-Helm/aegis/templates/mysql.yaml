@@ -49,17 +49,23 @@ spec:
             {{- end }}
           # 127.0.0.1 forces TCP: the temporary server used during the first
           # initialisation only listens on the socket.
-          startupProbe: &ping
+          startupProbe:
             exec:
               command: [bash, -c, 'mysqladmin ping -h 127.0.0.1 -u root -p"$MYSQL_ROOT_PASSWORD"']
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 30
           readinessProbe:
-            <<: *ping
+            exec:
+              command: [bash, -c, 'mysqladmin ping -h 127.0.0.1 -u root -p"$MYSQL_ROOT_PASSWORD"']
+            periodSeconds: 10
+            timeoutSeconds: 5
             failureThreshold: 3
           livenessProbe:
-            <<: *ping
+            exec:
+              command: [bash, -c, 'mysqladmin ping -h 127.0.0.1 -u root -p"$MYSQL_ROOT_PASSWORD"']
+            periodSeconds: 10
+            timeoutSeconds: 5
             failureThreshold: 5
           resources: {{- toYaml .Values.mysql.resources | nindent 12 }}
           securityContext:
@@ -68,6 +74,9 @@ spec:
               drop: [ALL]
           volumeMounts:
             - {name: data, mountPath: /var/lib/mysql, subPath: mysql}
+            {{- if .Values.mysql.backup.enabled }}
+            - {name: backup, mountPath: /backup, readOnly: true}
+            {{- end }}
   volumeClaimTemplates:
     - metadata:
         name: data
@@ -79,3 +88,16 @@ spec:
         resources:
           requests:
             storage: {{ .Values.mysql.storage }}
+    {{- if .Values.mysql.backup.enabled }}
+    # Written by the mysql-backup CronJob, readable here to restore a dump.
+    - metadata:
+        name: backup
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- with .Values.mysql.storageClassName }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.mysql.backup.storage }}
+    {{- end }}
