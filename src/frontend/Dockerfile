@@ -8,7 +8,7 @@
 # ==============================================================================
 
 # --- Stage 1: install production dependencies ---
-FROM node:22-alpine AS deps
+FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS deps
 
 WORKDIR /app
 COPY package*.json ./
@@ -18,7 +18,7 @@ RUN npm install -g npm@latest \
     && npm install --omit=dev --no-audit --no-fund
 
 # --- Stage 2: production runtime ---
-FROM node:22-alpine AS runtime
+FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS runtime
 
 LABEL org.opencontainers.image.title="aegis-frontend" \
       org.opencontainers.image.description="Aegis DevOps Roadmap — web frontend"
