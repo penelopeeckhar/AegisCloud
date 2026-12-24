@@ -275,6 +275,18 @@ Flux deploys to `aegis-flux`, separate from the `aegis` namespace managed by Arg
 
 ### Results
 
+The `Platform` workflow, green end to end:
+
+![Platform workflow](docs/screenshots/09-platform/01-platform-green.png)
+
+Flux resources, pods and autoscaling in the temporary cluster:
+
+![Flux deployment](docs/screenshots/09-platform/02-flux-deployment.png)
+
+Pull request opened by the automated remediation:
+
+![Remediation pull request](docs/screenshots/09-platform/03-remediation-pull-request.png)
+
 The operator, chart and metrics results below come from a local k3s test cluster, where the application images were rebuilt on an Ubuntu base and `roadmap-service` was replaced by a stub. The `Platform` workflow deploys the real images with Flux.
 
 **Security operator.** A Deployment created without any security setting, before and after `Enforce` mode. The two fixable rules are corrected; the three others need a decision from the owner:
