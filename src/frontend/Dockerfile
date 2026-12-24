@@ -26,7 +26,13 @@ LABEL org.opencontainers.image.title="aegis-frontend" \
 # tini — PID 1 init that reaps zombies and forwards signals correctly.
 # Without it, Node.js ignores SIGTERM and the container takes 10 seconds to
 # stop (the Docker kill timeout) instead of shutting down gracefully.
-RUN apk add --no-cache tini
+# npm and yarn are only needed to build: without them, the vulnerabilities of
+# their own dependencies leave the final image.
+RUN apk upgrade --no-cache \
+    && apk add --no-cache tini \
+    && rm -rf /usr/local/lib/node_modules /opt/yarn-* \
+        /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+        /usr/local/bin/yarn /usr/local/bin/yarnpkg
 
 ENV NODE_ENV=production \
     PORT=3000

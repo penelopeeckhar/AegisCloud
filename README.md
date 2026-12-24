@@ -11,6 +11,8 @@
 [![Prometheus](https://img.shields.io/badge/Prometheus-Monitoring-E6522C?logo=prometheus&logoColor=white)](https://prometheus.io/)
 [![Grafana](https://img.shields.io/badge/Grafana-Dashboards-F46800?logo=grafana&logoColor=white)](https://grafana.com/)
 [![Trivy](https://img.shields.io/badge/Trivy-Image_scan-1904DA)](https://trivy.dev/)
+[![Platform](https://github.com/penelopeeckhar/AegisCloud/actions/workflows/platform.yml/badge.svg)](https://github.com/penelopeeckhar/AegisCloud/actions/workflows/platform.yml)
+[![Vulnerability remediation](https://github.com/penelopeeckhar/AegisCloud/actions/workflows/remediate.yml/badge.svg)](https://github.com/penelopeeckhar/AegisCloud/actions/workflows/remediate.yml)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 ---
@@ -270,6 +272,39 @@ kubectl apply -k 07-Monitoring/opentelemetry/grafana   # needs kube-prometheus-s
 ```
 
 Flux deploys to `aegis-flux`, separate from the `aegis` namespace managed by ArgoCD.
+
+### Results
+
+The operator, chart and metrics results below come from a local k3s test cluster, where the application images were rebuilt on an Ubuntu base and `roadmap-service` was replaced by a stub. The `Platform` workflow deploys the real images with Flux.
+
+**Security operator.** A Deployment created without any security setting, before and after `Enforce` mode. The two fixable rules are corrected; the three others need a decision from the owner:
+
+```text
+$ kubectl get securitybaselines -A
+NAMESPACE   NAME      MODE    WORKLOADS   COMPLIANT   VIOLATIONS
+demo        default   Audit   1           0           5
+
+$ kubectl -n demo patch securitybaseline default --type merge -p '{"spec":{"mode":"Enforce"}}'
+$ kubectl get securitybaselines -A
+NAMESPACE    NAME      MODE      WORKLOADS   COMPLIANT   VIOLATIONS
+aegis-flux   aegis     Audit     3           3           0
+demo         default   Enforce   1           0           3
+
+$ kubectl -n demo get events --field-selector reason=SecurityRemediated
+TYPE     REASON               OBJECT             MESSAGE
+Normal   SecurityRemediated   deployment/naive   Corrected: privilege-escalation, seccomp-profile
+```
+
+**Helm chart.** `helm test aegis` checks that the services answer and that the frontend cannot reach MySQL. It passes with the NetworkPolicies and fails without them.
+
+**OpenTelemetry and VictoriaMetrics.** The request rate and latency of `auth-service`, by route and status code, and the baseline violations exported by the operator are stored in VictoriaMetrics:
+
+| Query | Result during a series of failed logins |
+| --- | --- |
+| `rate(http_server_request_duration_seconds_count[2m])`, login route | About 1 request per second, status 401 |
+| `aegis_baseline_violations > 0` | `drop-all-capabilities`, `memory-limit`, `run-as-non-root` (namespace `demo`) |
+
+**Automated remediation.** [Pull request #22](https://github.com/penelopeeckhar/AegisCloud/pull/22), opened by the first run: 53 fixable HIGH or CRITICAL findings in the frontend image reduced to 39. Many of the remaining ones come from npm itself, which is now removed from the final image.
 
 ---
 

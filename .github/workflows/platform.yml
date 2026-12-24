@@ -46,6 +46,9 @@ jobs:
         run: |
           helm lint --strict 09-Helm/aegis
           helm template aegis 09-Helm/aegis --set telemetry.enabled=true,ingress.enabled=true > /dev/null
+          # Flux adds "+<commit>" to the version, and "+" is not allowed in labels.
+          helm package 09-Helm/aegis --version 0.1.0+abc123 --destination "$RUNNER_TEMP"
+          if helm template aegis "$RUNNER_TEMP/aegis-0.1.0+abc123.tgz" | grep 'helm.sh/chart:.*+'; then exit 1; fi
       - name: Remediation script tests
         run: python3 -m unittest scripts/tests/test_remediate.py
 
@@ -64,9 +67,19 @@ jobs:
 
       - name: Build and load the images
         run: |
-          docker build -t localhost:5001/aegis-operator:0.1.0 08-Operator
+          # Package registries sometimes answer 429 (too many requests) to the
+          # shared GitHub runners: retry before giving up.
+          build() {
+            for attempt in 1 2 3 4; do
+              docker build -t "$1" "$2" && return 0
+              echo "::warning::build of $1 failed (attempt $attempt)"
+              sleep $((attempt * 30))
+            done
+            return 1
+          }
+          build localhost:5001/aegis-operator:0.1.0 08-Operator
           for service in auth-service roadmap-service frontend; do
-            docker build -t "localhost:5001/aegis-$service:1.0.0" "src/$service"
+            build "localhost:5001/aegis-$service:1.0.0" "src/$service"
           done
           for image in aegis-operator:0.1.0 aegis-auth-service:1.0.0 aegis-roadmap-service:1.0.0 aegis-frontend:1.0.0; do
             kind load docker-image "localhost:5001/$image"
@@ -89,7 +102,7 @@ jobs:
             --from-literal=DB_PASSWORD="$password" \
             --from-literal=SESSION_SECRET="$(openssl rand -hex 32)"
           sed "s/branch: main/commit: $COMMIT/" 10-Flux/sync.yaml | kubectl apply -f -
-          kubectl -n flux-system wait kustomization/aegis-app --for=condition=Ready --timeout=20m
+          kubectl -n flux-system wait kustomization/aegis-app --for=condition=Ready --timeout=12m
 
       - name: The operator corrects an insecure Deployment
         run: |
@@ -116,10 +129,19 @@ jobs:
             echo "$metric missing"; exit 1
           done
 
+      - name: Summary of the deployed platform
+        run: |
+          kubectl get gitrepositories,kustomizations,helmreleases -A
+          kubectl -n aegis-flux get pods,hpa,networkpolicies
+          kubectl get securitybaselines -A
+          kubectl -n demo get events --field-selector reason=SecurityRemediated
+
       - name: Diagnostics
         if: failure()
         run: |
           kubectl get pods -A
-          kubectl get gitrepositories,kustomizations,helmreleases -A
-          kubectl -n aegis-flux get events --sort-by=.lastTimestamp | tail -30
-          kubectl -n flux-system logs deployment/helm-controller --tail=30
+          kubectl get gitrepositories,kustomizations,helmreleases -A || true
+          kubectl -n aegis-flux get helmrelease aegis -o jsonpath='{.status.conditions[*].message}' || true
+          kubectl -n aegis-flux describe pods | tail -80 || true
+          kubectl -n aegis-flux get events --sort-by=.lastTimestamp | tail -30 || true
+          kubectl -n flux-system logs deployment/helm-controller --tail=30 || true

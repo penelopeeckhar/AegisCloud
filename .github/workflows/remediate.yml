@@ -45,16 +45,24 @@ jobs:
             trivy image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
               --timeout 15m --format json --output "$2" "$1"
           }
+          # Retries: package registries sometimes answer 429 to shared runners.
+          build() {
+            for attempt in 1 2 3; do
+              docker build --pull -q -t "$1" "$2" && return 0
+              sleep $((attempt * 30))
+            done
+            return 1
+          }
           for service in auth-service frontend roadmap-service; do
             before="$reports/$service-before.json"; after="$reports/$service-after.json"
-            docker build --pull -q -t "$service:before" "src/$service"
+            build "$service:before" "src/$service"
             scan "$service:before" "$before"
             count="$(python3 scripts/remediate.py count "$before")"
             echo "$service: $count fixable finding(s)"
             if [ "$count" = 0 ]; then continue; fi
 
             python3 scripts/remediate.py fix "src/$service" "$before"
-            if docker build -q -t "$service:after" "src/$service" && scan "$service:after" "$after" \
+            if build "$service:after" "src/$service" && scan "$service:after" "$after" \
               && [ "$(python3 scripts/remediate.py count "$after")" -lt "$count" ]; then
               python3 scripts/remediate.py report "$service" "$before" "$after" >> "$reports/body.md"
             else
