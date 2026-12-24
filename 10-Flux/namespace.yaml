@@ -1,0 +1,9 @@
+---
+# Separate from "aegis", which is managed by ArgoCD: two GitOps controllers must
+# never own the same objects.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: aegis-flux
+  labels:
+    pod-security.kubernetes.io/enforce: restricted

@@ -1,0 +1,58 @@
+---
+# Flux follows the main branch and applies, in order:
+#   operator + observability  ->  application (Helm chart)
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: aegiscloud
+  namespace: flux-system
+spec:
+  interval: 1m
+  url: https://github.com/penelopeeckhar/AegisCloud
+  ref:
+    branch: main
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: aegis-operator
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 3m
+  path: ./08-Operator/deploy
+  prune: true
+  wait: true
+  sourceRef: {kind: GitRepository, name: aegiscloud}
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: aegis-observability
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 5m
+  path: ./07-Monitoring/opentelemetry
+  prune: true
+  wait: true
+  sourceRef: {kind: GitRepository, name: aegiscloud}
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: aegis-app
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: aegis-operator
+    - name: aegis-observability
+  interval: 10m
+  retryInterval: 1m
+  timeout: 12m
+  path: ./10-Flux/app
+  prune: true
+  wait: true
+  sourceRef: {kind: GitRepository, name: aegiscloud}

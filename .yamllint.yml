@@ -20,6 +20,7 @@ ignore: |
   **/target/
   # Templates contain Jinja expressions that are not valid YAML until rendered.
   03-Ansible/roles/*/templates/
+  09-Helm/aegis/templates/
   # An encrypted vault is a base64 blob, not YAML.
   03-Ansible/group_vars/all/vault.yml
 

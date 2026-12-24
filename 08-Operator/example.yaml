@@ -1,0 +1,8 @@
+---
+apiVersion: security.aegiscloud.dev/v1alpha1
+kind: SecurityBaseline
+metadata:
+  name: default
+  namespace: demo
+spec:
+  mode: Audit  # Enforce also corrects the fixable violations

@@ -1,0 +1,10 @@
+{{- if .Capabilities.APIVersions.Has "security.aegiscloud.dev/v1alpha1" }}
+---
+# Audited by the AegisCloud operator (08-Operator), when it is installed.
+apiVersion: security.aegiscloud.dev/v1alpha1
+kind: SecurityBaseline
+metadata:
+  name: aegis
+spec:
+  mode: Audit
+{{- end }}

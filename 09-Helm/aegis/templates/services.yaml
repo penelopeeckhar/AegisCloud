@@ -1,0 +1,126 @@
+{{- range $name, $svc := .Values.services }}
+{{- $ctx := dict "root" $ "name" $name }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  labels: {{- include "aegis.labels" $ctx | nindent 4 }}
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: {{- include "aegis.labels" $ctx | nindent 4 }}
+spec:
+  # No "replicas": the HorizontalPodAutoscaler owns this field.
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: {{- include "aegis.selector" $ctx | nindent 6 }}
+  strategy:
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  template:
+    metadata:
+      labels: {{- include "aegis.labels" $ctx | nindent 8 }}
+    spec:
+      serviceAccountName: {{ $name }}
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: {{ $svc.uid }}
+        runAsGroup: {{ $svc.uid }}
+        seccompProfile:
+          type: RuntimeDefault
+      {{- if $svc.waitForMysql }}
+      initContainers:
+        - name: wait-for-mysql
+          image: {{ $.Values.busyboxImage }}
+          command: [sh, -c, "until nc -z mysql 3306; do echo 'waiting for mysql'; sleep 3; done"]
+          securityContext: {{- include "aegis.containerSecurity" $ | nindent 12 }}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 50m, memory: 32Mi}
+      {{- end }}
+      containers:
+        - name: {{ $name }}
+          image: "{{ $.Values.image.registry }}/{{ $svc.image.name }}:{{ $svc.image.tag }}"
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ $svc.port }}
+          env:
+            {{- range $key, $value := $svc.env }}
+            - name: {{ $key }}
+              value: {{ $value | quote }}
+            {{- end }}
+            {{- range $svc.secretEnv }}
+            - name: {{ . }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.existingSecret }}
+                  key: {{ . }}
+            {{- end }}
+            {{- if and $.Values.telemetry.enabled (eq $name "auth-service") }}
+            - name: OTEL_SDK_DISABLED
+              value: "false"
+            - name: OTEL_SERVICE_NAME
+              value: {{ $name }}
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: {{ $.Values.telemetry.endpoint }}
+            {{- end }}
+          startupProbe:
+            httpGet: {path: {{ $svc.healthPath }}, port: http}
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 40
+          readinessProbe:
+            httpGet: {path: {{ $svc.healthPath }}, port: http}
+            timeoutSeconds: 5
+          # TCP only: a database outage must not restart the application.
+          livenessProbe:
+            tcpSocket: {port: http}
+            periodSeconds: 15
+          resources: {{- toYaml $svc.resources | nindent 12 }}
+          securityContext: {{- include "aegis.containerSecurity" $ | nindent 12 }}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 128Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: {{- include "aegis.labels" $ctx | nindent 4 }}
+spec:
+  selector: {{- include "aegis.selector" $ctx | nindent 4 }}
+  ports:
+    - {name: http, port: {{ $svc.port }}, targetPort: http}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ $name }}
+  labels: {{- include "aegis.labels" $ctx | nindent 4 }}
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: {{ $name }}}
+  minReplicas: {{ $svc.autoscaling.minReplicas }}
+  maxReplicas: {{ $svc.autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: {{ $svc.autoscaling.cpu }}}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $name }}
+  labels: {{- include "aegis.labels" $ctx | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels: {{- include "aegis.selector" $ctx | nindent 6 }}
+{{- end }}

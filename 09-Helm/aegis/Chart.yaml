@@ -1,0 +1,8 @@
+---
+apiVersion: v2
+name: aegis
+description: AegisCloud application (frontend, auth-service, roadmap-service, MySQL)
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+home: https://github.com/penelopeeckhar/AegisCloud

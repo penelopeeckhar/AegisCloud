@@ -1,0 +1,83 @@
+---
+# Scan the images, update what can be fixed, rebuild, scan again, and open a pull
+# request when the result is better. Nothing is merged automatically.
+name: Vulnerability remediation
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: remediation
+
+env:
+  # v0.69.4 and most action tags were compromised in March 2026
+  # (GHSA-69fq-xp46-6x23): pinned binary, verified by checksum.
+  TRIVY_VERSION: "0.69.3"
+  TRIVY_SHA256: 1816b632dfe529869c740c0913e36bd1629cb7688bd5634f4a858c1d57c88b75
+
+jobs:
+  remediate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Trivy
+        run: |
+          file="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -sSfLO "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/$file"
+          echo "$TRIVY_SHA256  $file" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar xzf "$file" -C "$RUNNER_TEMP/bin" trivy
+          rm "$file"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Scan, fix, rebuild, scan again
+        run: |
+          reports="$RUNNER_TEMP/reports"; mkdir -p "$reports"
+          scan() {
+            trivy image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
+              --timeout 15m --format json --output "$2" "$1"
+          }
+          for service in auth-service frontend roadmap-service; do
+            before="$reports/$service-before.json"; after="$reports/$service-after.json"
+            docker build --pull -q -t "$service:before" "src/$service"
+            scan "$service:before" "$before"
+            count="$(python3 scripts/remediate.py count "$before")"
+            echo "$service: $count fixable finding(s)"
+            if [ "$count" = 0 ]; then continue; fi
+
+            python3 scripts/remediate.py fix "src/$service" "$before"
+            if docker build -q -t "$service:after" "src/$service" && scan "$service:after" "$after" \
+              && [ "$(python3 scripts/remediate.py count "$after")" -lt "$count" ]; then
+              python3 scripts/remediate.py report "$service" "$before" "$after" >> "$reports/body.md"
+            else
+              echo "::warning::$service: no automatic fix, the findings need a review"
+              git checkout -- "src/$service"
+              python3 scripts/remediate.py report "$service" "$before" "$before" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: security/auto-remediation
+        run: |
+          if git diff --quiet; then echo "Nothing to change."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git commit -am "fix(security): update vulnerable dependencies and base images"
+          git push --force origin "$BRANCH"
+          body="$RUNNER_TEMP/reports/body.md"
+          if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            gh pr edit "$BRANCH" --body-file "$body"
+          else
+            gh pr create --head "$BRANCH" --title "Security: automated vulnerability remediation" --body-file "$body"
+          fi

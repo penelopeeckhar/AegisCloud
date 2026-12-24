@@ -32,6 +32,15 @@ LABEL org.opencontainers.image.title="aegis-auth-service" \
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
+# OpenTelemetry: off by default, enabled by setting OTEL_SDK_DISABLED=false and
+# OTEL_EXPORTER_OTLP_ENDPOINT. Metrics only.
+ENV OTEL_SDK_DISABLED=true \
+    OTEL_METRICS_EXPORTER=otlp \
+    OTEL_TRACES_EXPORTER=none \
+    OTEL_LOGS_EXPORTER=none \
+    OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf \
+    OTEL_SEMCONV_STABILITY_OPT_IN=http
+
 # curl  — used by the HEALTHCHECK.
 # tini  — PID 1 init that reaps zombies and forwards signals correctly.
 RUN apt-get update \
@@ -58,4 +67,4 @@ HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
     CMD curl --fail --silent http://127.0.0.1:5000/health || exit 1
 
 ENTRYPOINT ["/usr/bin/tini", "--"]
-CMD ["python", "app.py"]
+CMD ["opentelemetry-instrument", "python", "app.py"]

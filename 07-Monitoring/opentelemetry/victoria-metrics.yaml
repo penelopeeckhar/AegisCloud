@@ -1,0 +1,60 @@
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: victoria-metrics
+  labels: {app.kubernetes.io/name: victoria-metrics}
+spec:
+  serviceName: victoria-metrics
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: victoria-metrics}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: victoria-metrics}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: victoria-metrics
+          image: victoriametrics/victoria-metrics:v1.122.0
+          args:
+            - --storageDataPath=/data
+            - --retentionPeriod=15d
+            - --opentelemetry.usePrometheusNaming
+          ports:
+            - {name: http, containerPort: 8428}
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests: {storage: 5Gi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: victoria-metrics
+spec:
+  selector: {app.kubernetes.io/name: victoria-metrics}
+  ports:
+    - {name: http, port: 8428, targetPort: http}

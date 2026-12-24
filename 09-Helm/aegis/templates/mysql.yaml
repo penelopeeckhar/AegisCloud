@@ -1,0 +1,81 @@
+{{- $ctx := dict "root" $ "name" "mysql" }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+  labels: {{- include "aegis.labels" $ctx | nindent 4 }}
+spec:
+  clusterIP: None
+  selector: {{- include "aegis.selector" $ctx | nindent 4 }}
+  ports:
+    - {name: mysql, port: 3306, targetPort: mysql}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mysql
+  labels: {{- include "aegis.labels" $ctx | nindent 4 }}
+spec:
+  serviceName: mysql
+  replicas: 1
+  selector:
+    matchLabels: {{- include "aegis.selector" $ctx | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "aegis.labels" $ctx | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mysql
+          image: {{ .Values.mysql.image }}
+          ports:
+            - {name: mysql, containerPort: 3306}
+          env:
+            - {name: MYSQL_DATABASE, value: {{ .Values.mysql.database | quote }}}
+            - {name: MYSQL_USER, value: {{ .Values.mysql.user | quote }}}
+            {{- range list "MYSQL_ROOT_PASSWORD" "MYSQL_PASSWORD" }}
+            - name: {{ . }}
+              valueFrom:
+                secretKeyRef: {name: {{ $.Values.existingSecret }}, key: {{ . }}}
+            {{- end }}
+          # 127.0.0.1 forces TCP: the temporary server used during the first
+          # initialisation only listens on the socket.
+          startupProbe: &ping
+            exec:
+              command: [bash, -c, 'mysqladmin ping -h 127.0.0.1 -u root -p"$MYSQL_ROOT_PASSWORD"']
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            <<: *ping
+            failureThreshold: 3
+          livenessProbe:
+            <<: *ping
+            failureThreshold: 5
+          resources: {{- toYaml .Values.mysql.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/mysql, subPath: mysql}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- with .Values.mysql.storageClassName }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.mysql.storage }}

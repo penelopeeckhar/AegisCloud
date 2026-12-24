@@ -37,6 +37,7 @@ The application code (originally from [`Ibrahim-Adel15/iVolveFinalProject`](http
 * [Project Structure](#project-structure)
 * [Quick Start](#quick-start)
 * [Troubleshooting](#troubleshooting)
+* [Platform Extensions](#platform-extensions)
 * [Limitations and Next Steps](#limitations-and-next-steps)
 * [Author](#author)
 * [License](#license)
@@ -231,6 +232,47 @@ Gitleaks, Hadolint and Checkov are referenced by the GitHub Actions workflow inh
 
 ---
 
+## Platform Extensions
+
+Modules written for AegisCloud, on top of the original project:
+
+| Module | Content |
+| --- | --- |
+| [`08-Operator`](08-Operator/README.md) | Kubernetes operator in Go: audits Deployments against a security baseline, corrects the safe settings, exposes metrics |
+| [`09-Helm/aegis`](09-Helm/aegis) | Helm chart of the application: hardened pods, autoscaling, NetworkPolicies, smoke test (`helm test`) |
+| [`10-Flux`](10-Flux) | Flux CD delivery of the operator, the observability stack and the chart, with drift correction and rollback |
+| [`07-Monitoring/opentelemetry`](07-Monitoring/opentelemetry) | OpenTelemetry Collector and VictoriaMetrics, with a Grafana data source and dashboard |
+| [`remediate.yml`](.github/workflows/remediate.yml) | Weekly Trivy scan that updates dependencies and base images, rebuilds, scans again and opens a pull request |
+
+```mermaid
+flowchart LR
+    G[Git repository] --> F[Flux CD]
+    F --> O[Security operator]
+    F --> C[Helm chart: application]
+    O -->|audits and corrects| C
+    C -->|OTLP metrics| T[OpenTelemetry Collector]
+    O -->|metrics| T
+    T --> V[VictoriaMetrics] --> R[Grafana]
+    S[Weekly Trivy scan] -->|pull request| G
+```
+
+The [`Platform`](.github/workflows/platform.yml) workflow deploys everything with Flux in a temporary kind cluster and checks the result.
+
+To try it on a cluster (images built and pushed to `localhost:5001`, [Flux](https://fluxcd.io) controllers installed):
+
+```bash
+kubectl apply -f 10-Flux/namespace.yaml
+kubectl -n aegis-flux create secret generic aegis-secret \
+  --from-literal=MYSQL_ROOT_PASSWORD=... --from-literal=MYSQL_PASSWORD=... \
+  --from-literal=DB_PASSWORD=... --from-literal=SESSION_SECRET=...   # DB_PASSWORD = MYSQL_PASSWORD
+kubectl apply -f 10-Flux/sync.yaml
+kubectl apply -k 07-Monitoring/opentelemetry/grafana   # needs kube-prometheus-stack
+```
+
+Flux deploys to `aegis-flux`, separate from the `aegis` namespace managed by ArgoCD.
+
+---
+
 ## Project Structure
 
 ```text
@@ -241,14 +283,17 @@ AegisCloud/
 ├── 04-Kubernetes/        Base Kubernetes manifests (Kustomize)
 ├── 05-Jenkins/           Jenkinsfiles and Groovy shared library
 ├── 06-ArgoCD/            AppProject and Application
-├── 07-Monitoring/        Prometheus / Grafana / Alertmanager configuration
+├── 07-Monitoring/        Prometheus / Grafana / Alertmanager, OpenTelemetry / VictoriaMetrics
+├── 08-Operator/          Security operator (Go)
+├── 09-Helm/              Helm chart of the application
+├── 10-Flux/              Flux CD delivery
 ├── aegiscloud-local/     Local overlay (k3s storage, local images, proxy patch)
 ├── docs/
 │   ├── architecture/     Architecture documentation
 │   └── screenshots/      Validation evidence
 ├── scripts/              Utility scripts
 ├── src/                  Application source (3 microservices)
-├── .github/workflows/    Workflow inherited from the original project
+├── .github/workflows/    CI (inherited), platform tests, vulnerability remediation
 ├── .gitleaksignore
 ├── .trivyignore
 ├── LICENSE

@@ -1,0 +1,125 @@
+---
+# Operator, Helm chart, remediation script, then the whole platform deployed by
+# Flux in a throwaway kind cluster.
+name: Platform
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "07-Monitoring/opentelemetry/**"
+      - "08-Operator/**"
+      - "09-Helm/**"
+      - "10-Flux/**"
+      - "scripts/**"
+      - "src/**"
+      - ".github/workflows/platform.yml"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Operator, chart and script
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: false
+      - name: Operator tests
+        working-directory: 08-Operator
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test -race -cover ./...
+      - name: Helm chart
+        run: |
+          helm lint --strict 09-Helm/aegis
+          helm template aegis 09-Helm/aegis --set telemetry.enabled=true,ingress.enabled=true > /dev/null
+      - name: Remediation script tests
+        run: python3 -m unittest scripts/tests/test_remediate.py
+
+  e2e:
+    name: End to end (kind + Flux)
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      FLUX_VERSION: v2.6.4
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create the cluster
+        run: kind create cluster --wait 120s
+
+      - name: Build and load the images
+        run: |
+          docker build -t localhost:5001/aegis-operator:0.1.0 08-Operator
+          for service in auth-service roadmap-service frontend; do
+            docker build -t "localhost:5001/aegis-$service:1.0.0" "src/$service"
+          done
+          for image in aegis-operator:0.1.0 aegis-auth-service:1.0.0 aegis-roadmap-service:1.0.0 aegis-frontend:1.0.0; do
+            kind load docker-image "localhost:5001/$image"
+          done
+
+      - name: Install Flux
+        run: |
+          kubectl apply --server-side -f "https://github.com/fluxcd/flux2/releases/download/$FLUX_VERSION/install.yaml"
+          kubectl -n flux-system wait deployment --all --for=condition=Available --timeout=5m
+
+      - name: Let Flux deploy this commit
+        env:
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          kubectl apply -f 10-Flux/namespace.yaml
+          password="$(openssl rand -hex 16)"
+          kubectl -n aegis-flux create secret generic aegis-secret \
+            --from-literal=MYSQL_ROOT_PASSWORD="$(openssl rand -hex 16)" \
+            --from-literal=MYSQL_PASSWORD="$password" \
+            --from-literal=DB_PASSWORD="$password" \
+            --from-literal=SESSION_SECRET="$(openssl rand -hex 32)"
+          sed "s/branch: main/commit: $COMMIT/" 10-Flux/sync.yaml | kubectl apply -f -
+          kubectl -n flux-system wait kustomization/aegis-app --for=condition=Ready --timeout=20m
+
+      - name: The operator corrects an insecure Deployment
+        run: |
+          kubectl create namespace demo
+          kubectl -n demo create deployment naive --image=busybox:1.36 -- sleep 3600
+          sed 's/mode: Audit.*/mode: Enforce/' 08-Operator/example.yaml | kubectl apply -f -
+          kubectl -n demo wait deployment/naive --timeout=60s \
+            --for=jsonpath='{.spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation}'=false
+
+      - name: The application is compliant
+        run: |
+          kubectl get securitybaselines -A
+          kubectl -n aegis-flux wait securitybaseline/aegis --for=condition=Compliant --timeout=60s
+
+      - name: Metrics reach VictoriaMetrics
+        run: |
+          kubectl -n observability port-forward svc/victoria-metrics 8428 > /dev/null &
+          for metric in aegis_baseline_violations http_server_request_duration_seconds_count; do
+            for _ in $(seq 30); do
+              found="$(curl -sG http://localhost:8428/api/v1/query --data-urlencode "query=count($metric)" | jq '.data.result | length' || true)"
+              if [ "$found" = 1 ]; then echo "$metric OK"; continue 2; fi
+              sleep 5
+            done
+            echo "$metric missing"; exit 1
+          done
+
+      - name: Diagnostics
+        if: failure()
+        run: |
+          kubectl get pods -A
+          kubectl get gitrepositories,kustomizations,helmreleases -A
+          kubectl -n aegis-flux get events --sort-by=.lastTimestamp | tail -30
+          kubectl -n flux-system logs deployment/helm-controller --tail=30

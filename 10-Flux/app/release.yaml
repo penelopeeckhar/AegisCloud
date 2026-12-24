@@ -1,0 +1,31 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: aegis
+  namespace: aegis-flux
+spec:
+  interval: 10m
+  timeout: 8m
+  chart:
+    spec:
+      chart: ./09-Helm/aegis
+      sourceRef: {kind: GitRepository, name: aegiscloud, namespace: flux-system}
+      # Rebuild the chart on every commit, not only when its version changes.
+      reconcileStrategy: Revision
+  driftDetection:
+    mode: enabled  # a manual change in the cluster is reverted
+  test:
+    enable: true  # runs "helm test" after each install or upgrade
+  install:
+    remediation: {retries: 2}
+  upgrade:
+    remediation: {retries: 2, strategy: rollback}
+  values:
+    telemetry:
+      enabled: true
+    # Released image versions: a deployment is a commit on these lines.
+    services:
+      auth-service: {image: {tag: "1.0.0"}}
+      roadmap-service: {image: {tag: "1.0.0"}}
+      frontend: {image: {tag: "1.0.0"}}
